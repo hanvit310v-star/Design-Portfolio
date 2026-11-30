@@ -1471,7 +1471,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
                 : undefined
             }
             className={`relative flex items-center justify-end pr-6 text-right ${isClickable ? 'cursor-pointer' : ''}`}
-            style={{ fontSize: 16 }}
+            style={{ fontSize: 20 }}
           >
             <span
               className="absolute right-[-2.5px] top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full transition-[opacity,background-color] duration-300"
@@ -1788,7 +1788,11 @@ const RyzeWorkChapterDetail: React.FC = () => {
                   줄바꿈·좌표가 흔들리거나 바닥에서 잘리지 않는다 — 두 요구사항이 서로 달라 이렇게
                   분리했다. 아래 각 요소의 top 값은 전부 피그마 원본 top에서 122(이 블록의 원래
                   시작 지점)를 뺀 상대값이다. */}
-              <div className="absolute" style={{ left: 0, top: '50%', width: ppx(2405), height: ppx(1096), transform: 'translateY(-50%)' }}>
+              {/* 세로 가운데 보정 — 이 상자(높이 ppx(1096))는 화면 세로 가운데에 맞춰져 있지만, 상자 위쪽
+                  134px(제목 윗부분)이 비어 있어 "눈에 보이는 글자 묶음"의 중심이 상자 중심보다 약 28px
+                  (캔버스 기준) 아래에 있었다. 그만큼 위로 올려(-28px) 글자 묶음의 중심이 화면 가운데에
+                  오게 한다. 더 올리거나 내리고 싶으면 아래 28 숫자만 바꾸면 된다(클수록 위로 올라감). */}
+              <div className="absolute" style={{ left: 0, top: '50%', width: ppx(2405), height: ppx(1096), transform: 'translateY(calc(-50% - 28px))' }}>
                 <div className="absolute" style={{ left: ppx(901), top: ppx(183), width: ppx(1157), height: ppx(913), backgroundColor: '#F9FAFB' }} />
                 <div className="absolute" style={{ left: ppx(922), top: 0, width: ppx(522), height: ppx(134), backgroundColor: '#F9FAFB' }} />
                 <motion.p

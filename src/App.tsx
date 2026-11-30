@@ -1036,8 +1036,10 @@ function AppRoutes() {
   // "/projects/2/:chapter"(Planning)는 화면마다 배경 밝기가 달라 RyzeWorkChapterDetail
   // 내부에서 그 화면의 잉크(ink) 색을 그대로 물려받아 직접 띄운다. 여기서는 그 사이의
   // Overview 화면(엘리베이터 "/projects/2", 카드 상세 "/projects/:n")에서만 고정 위치로
-  // 띄운다 — 이 화면들은 항상 어두운 배경(RYZE_BG)이라 색을 고정해도 된다.
+  // 띄운다 — 이 화면들은 어두운 배경(RYZE_BG)이라 밝은 알약(onDarkBg)을 쓴다. 단, Overview
+  // (/projects/1)는 흰색 3분할 화면이라 반대로 어두운 알약을 써야 보인다.
   const showFixedBgmToggle = /^\/projects\/[^/]+$/.test(location.pathname);
+  const bgmToggleOnDarkBg = location.pathname !== '/projects/1';
   return (
     <RyzeWorkIntroContext.Provider value={run}>
       <AnimatePresence mode="wait">
@@ -1057,7 +1059,7 @@ function AppRoutes() {
         // 옮겼다. 라벨이 옆으로 늘어날 수 있어야 하므로 너비는 고정하지 않는다(64×56 박스는
         // RyzeMusicToggleWithLabel 내부에 있다).
         <div className="fixed z-30 top-[14px] right-3 md:right-5">
-          <RyzeMusicToggleWithLabel onDarkBg />
+          <RyzeMusicToggleWithLabel onDarkBg={bgmToggleOnDarkBg} />
         </div>
       )}
     </RyzeWorkIntroContext.Provider>

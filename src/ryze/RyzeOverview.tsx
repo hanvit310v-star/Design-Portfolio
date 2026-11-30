@@ -1,242 +1,17 @@
 // RYZE 프로젝트 "Overview"(/projects/2) 및 개별 카드 상세(/projects/:n) 화면 —
-// 스크롤 히어로 슬라이드, 인트로 페이지, Work 챕터 목록, 카드 상세(엘리베이터 화면).
-import React, { useEffect, useRef, useState } from 'react';
+// 인트로 페이지(흰색 3분할), Work 챕터 목록, 카드 상세(엘리베이터 화면).
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { createRyzeWheelGate, getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 
 
-// Overview 상세 페이지 상단 스크롤 히어로에 쓰는 더미 슬라이드 데이터.
-// 모든 슬라이드가 2분할(좌/우 이미지) + 합성 단어 구성으로 통일된다.
-const RYZE_OVERVIEW_SLIDES: { images: [string, string]; title: string; subtitle: string; subtitleKo: string }[] = [
-  {
-    images: ['RYZE/card1.webp', 'RYZE/card2.webp'],
-    title: 'Planning',
-    subtitle: 'Strategy, designed with AI',
-    subtitleKo: '서비스 전략, AI로 설계하다',
-  },
-  {
-    images: ['RYZE/card2.webp', 'RYZE/card3.png'],
-    title: 'Brand & Visuals',
-    subtitle: 'Identity, visualized with AI',
-    subtitleKo: '아이덴티티, AI로 시각화하다',
-  },
-  {
-    images: ['RYZE/card4.webp', 'RYZE/card1.webp'],
-    title: 'Content Design',
-    subtitle: 'Content, converted with AI',
-    subtitleKo: '콘텐츠, AI로 전환을 만들다',
-  },
-];
-
-// "창(mask)"과 "이미지" 모션을 분리한다 — 바깥 마스크(overflow-hidden 박스)와 그 안의 이미지가
-// 서로 다른 거리(100%/130%)를 움직여 패럴랙스 느낌을 주되, "덮는다"는 느낌보다 이미지 자체가
-// 위/아래로 연속해서 바뀌는 느낌에 가깝다. 텍스트도 같은 구조: 좌/우 clip-path 마스크 + 안쪽
-// 텍스트 레이어를 분리해 이미지와 동일하게 상/하로 움직이며 전환된다.
-// duration과 easing은 마스크/이미지 모두 동일하게 통일했다 — 예전에는 mask(0.7s)가 화면 밖으로
-// 완전히 나가고 나면 inner(0.95s)의 남은 0.25초가 안 보여서, 진입(아래로 스크롤) 때는 완만한
-// ease-out 꼬리가 화면에 보이지만 퇴장(위로 스크롤) 때는 이미 화면 밖이라 안 보였다 — 그래서
-// 위로 스크롤할 때만 유독 "훅 빠르게 사라지는" 것처럼 체감됐다. easeInOut(양쪽 다 완만하게
-// 시작·종료)으로 바꾸고 duration을 통일해 진입/퇴장 체감 속도를 대칭으로 맞춘다.
-const SLIDE_TRANSITION = { duration: 0.85, ease: [0.65, 0, 0.35, 1] as const }; // easeInOut
-const MASK_TRANSITION = SLIDE_TRANSITION;
-const INNER_TRANSITION = SLIDE_TRANSITION;
-
-// 슬라이드 한 장 — 좌/우 2분할 이미지 + 가운데 큰 타이틀(같은 좌/우로 clip-path 분할)로 구성.
-// 왼쪽 절반은 아래→위로, 오른쪽 절반은 위→아래로 서로 반대 방향으로 움직이며 전환된다.
-// entered는 스크롤 위치를 단계로 끊어 계산한 값이라, 값이 바뀔 때 한 번에 스냅되듯 전환된다
-// (스크롤량에 비례해 실시간으로 따라오는 스크러빙이 아니라, 정해진 지점을 넘으면 스크롤과
-// 무관하게 위 트랜지션이 그대로 "재생"되는 스크롤 스냅 방식).
-// z-index가 순서대로 쌓이므로 이전 레이어는 별도 exit 애니메이션 없이 자연히 가려진다.
-const RyzeOverviewSlide: React.FC<{
-  slide: (typeof RYZE_OVERVIEW_SLIDES)[number];
-  index: number;
-  entered: boolean;
-}> = ({ slide, index, entered }) => {
-  return (
-    <div className="absolute inset-0" style={{ zIndex: index }}>
-      <div className="absolute inset-0 flex">
-        {slide.images.map((img, i) => (
-          <motion.div
-            key={i}
-            className="relative h-full overflow-hidden"
-            style={{ width: '50%' }}
-            initial={false}
-            animate={{ y: entered ? '0%' : i === 0 ? '100%' : '-100%' }}
-            transition={MASK_TRANSITION}
-          >
-            <motion.div
-              className="absolute inset-0"
-              initial={false}
-              animate={{ y: entered ? '0%' : i === 0 ? '130%' : '-130%' }}
-              transition={INNER_TRANSITION}
-            >
-              <img
-                src={getImageUrl(img)}
-                alt=""
-                loading={index === 0 ? undefined : 'lazy'}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black/45" />
-            </motion.div>
-          </motion.div>
-        ))}
-      </div>
-      <div className="absolute inset-0 pointer-events-none" style={{ fontFamily: RYZE_FONT, color: RYZE_INK }}>
-        {[0, 1].map((side) => (
-          <motion.div
-            key={side}
-            className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
-            style={{ clipPath: side === 0 ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)' }}
-            initial={false}
-            animate={{ y: entered ? '0%' : side === 0 ? '100%' : '-100%' }}
-            transition={MASK_TRANSITION}
-          >
-            <motion.div
-              className="flex flex-col items-center"
-              initial={false}
-              animate={{ y: entered ? '0%' : side === 0 ? '130%' : '-130%' }}
-              transition={INNER_TRANSITION}
-            >
-              <span className="mb-8 text-[10px] md:text-xs uppercase tracking-[0.3em] font-semibold" style={{ color: '#FFFFFF' }}>
-                OVERVIEW — {String(index + 1).padStart(2, '0')}
-              </span>
-              <h2 className="font-bold uppercase leading-[0.9]" style={{ fontSize: 'clamp(48px, 9vw, 160px)', letterSpacing: '-0.02em' }}>
-                {slide.title}
-              </h2>
-              <span className="mt-10 text-sm md:text-base tracking-[0.05em] font-semibold" style={{ color: '#FFFFFF' }}>
-                {slide.subtitle}
-              </span>
-              <span className="mt-2 text-xs md:text-sm tracking-[0.02em] font-medium" style={{ color: '#FFFFFF' }}>
-                {slide.subtitleKo}
-              </span>
-            </motion.div>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// Overview 상세 페이지 상단 — 휠 입력으로 직접 카드를 넘기는 스크롤락(scroll-lock) 히어로.
-// 자연스러운 문서 스크롤(스크롤 위치 → 진행률 매핑) 대신, wheel 이벤트를 가로채 카드 인덱스를
-// 직접 제어한다 — 그래서 카드마다 필요한 "스크롤 정도"가 완전히 동일하고(휠 한 번 = 카드 한 장),
-// 현재 카드의 전환 애니메이션(SLIDE_TRANSITION)이 끝나기 전까지는 다음 휠 입력을 무시해
-// 애니메이션이 다 끝나야만 다음 카드로 넘어갈 수 있다.
-const RyzeOverviewHero: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({
-  onBack,
-  designScale,
-  designCanvasH,
-}) => {
-  const total = RYZE_OVERVIEW_SLIDES.length;
-  const [active, setActive] = useState(0);
-  const activeRef = useRef(0);
-  // 휠 한 번의 스와이프를 한 칸(카드 전환/스냅)으로만 받아들이는 게이트 — 트랙패드 관성 때문에
-  // 한 번 밀었는데 두 칸 넘어가던 문제를 막는다(createRyzeWheelGate 주석 참고). 카드 전환
-  // 애니메이션과 마지막 카드 ↔ 3열 영역 사이 스냅 스크롤의 중복 실행도 이 게이트가 함께 막는다.
-  const gate = useRef(createRyzeWheelGate());
-
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
-
-  useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) < 1) return;
-      // 애니메이션 진행 중이거나 직전 스와이프의 관성이 이어지는 동안엔 모든 휠 입력을 삼킨다.
-      // (스냅 smooth scrollTo 도중 브라우저 기본 스크롤이 끼어들어 버벅이던 것도 함께 방지)
-      if (!gate.current.accepts(e)) { e.preventDefault(); return; }
-      const dir = e.deltaY > 0 ? 1 : -1;
-
-      // 히어로는 실제로는 스크롤되지 않는 h-screen 고정 박스라, 카드를 넘기는 동안 문서 스크롤
-      // 위치는 항상 0에 머문다. scrollY가 0을 넘어서면(=3열 레이아웃 영역을 보고 있으면) 카드
-      // 넘기기는 더 이상 가로채지 않되, 그 영역 맨 위쪽에서 위로 스크롤하면 히어로로 다시
-      // 스냅해 들어가도록 한다 — 어중간한 위치에 걸쳐 있지 않고 두 구간을 딱 붙여서 오간다.
-      if (window.scrollY > 0) {
-        if (dir < 0 && window.scrollY < window.innerHeight) {
-          e.preventDefault();
-          gate.current.consume(600);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-        return;
-      }
-      const next = activeRef.current + dir;
-      if (next < 0 || next > total - 1) {
-        // 마지막 카드에서 아래로 — 어중간하게 흘러가지 않고 3열 레이아웃 영역 맨 위로 곧장
-        // 스냅한다. 카드 전환 모션이 끝나기 전의 입력은 위 게이트가 이미 걸러냈다.
-        if (dir > 0 && next > total - 1) {
-          e.preventDefault();
-          gate.current.consume(700);
-          // 히어로 높이(=innerHeight)만큼 내려가는 게 기본이지만, 3열 레이아웃이 한 화면보다
-          // 짧으면 문서 끝(스크롤 가능한 최대치)이 그보다 먼저 온다 — 그 경우 문서 끝에서
-          // 멈춰야 3열 레이아웃 전체가 화면에 딱 맞게 보인다.
-          const target = document.documentElement.scrollHeight - window.innerHeight;
-          window.scrollTo({ top: target, behavior: 'smooth' });
-        }
-        return;
-      }
-      e.preventDefault();
-      gate.current.consume(SLIDE_TRANSITION.duration * 1000 + 60);
-      setActive(next);
-    };
-    window.addEventListener('wheel', onWheel, { passive: false });
-    return () => window.removeEventListener('wheel', onWheel);
-  }, [total]);
-
-  // 슬라이드 타이틀은 clamp(48px, 9vw, 160px)라 1777px(=160/0.09) 이상 폭에서는 전부 160px로
-  // 캡돼, Planning과 같은 이유로 1920/2560/3840에서 절대 크기는 같지만 화면 대비 상대적
-  // 비중이 달라 보인다. 2560 디자인 캔버스로 감싸 스케일한다 — 휠로 카드를 넘기는 로직은
-  // window.scrollY/innerHeight 같은 실제 값을 그대로 쓰므로 전혀 건드릴 필요가 없다(이
-  // 래퍼는 실제 문서 scrollHeight 기여분이 정확히 한 화면(innerHeight)이 되도록
-  // 높이만 맞춰줄 뿐이다).
-  return (
-    <RyzeDesignScaleLayer enabled scale={designScale} canvasH={designCanvasH}>
-    <div className="relative w-full overflow-hidden" style={{ height: designCanvasH, backgroundColor: RYZE_BG }}>
-      {RYZE_OVERVIEW_SLIDES.map((slide, i) => (
-        <RyzeOverviewSlide key={i} slide={slide} index={i} entered={i <= active} />
-      ))}
-      {/* Work 화면의 Back to Main(RyzeBackToMainButton)과 같은 규칙 — 해상도와 무관하게 항상 같은 화면
-          크기(text-sm 14px, 위 40px/왼쪽 48px). 이 버튼은 스케일 캔버스 "안쪽"이라 그대로 두면 캔버스
-          배율을 따라 커졌다 작아졌다 하므로, 배율의 역수로 되돌려 실제 화면 크기를 고정한다
-          (위치 오프셋도 같은 역수를 곱해 화면 기준 px로 맞춘다). */}
-      <motion.button
-        onClick={onBack}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="group cursor-pointer absolute text-sm uppercase tracking-widest font-semibold transition-opacity opacity-60 hover:opacity-100 flex items-center gap-2"
-        style={{
-          color: RYZE_INK,
-          fontFamily: RYZE_FONT,
-          zIndex: total + 1,
-          top: 40 / (designScale || 1),
-          left: 48 / (designScale || 1),
-          scale: 1 / (designScale || 1),
-          originX: 0,
-          originY: 0,
-        }}
-      >
-        <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Main
-      </motion.button>
-      <motion.div
-        animate={{ opacity: active === 0 ? 1 : 0 }}
-        transition={{ duration: 0.4 }}
-        style={{ color: RYZE_INK, zIndex: total }}
-        className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3"
-      >
-        <div className="w-px h-8 bg-gradient-to-b from-current to-transparent opacity-60 animate-pulse" />
-      </motion.div>
-    </div>
-    </RyzeDesignScaleLayer>
-  );
-};
-
 // 화면 상단에 놓이는 평범한(pill이 아닌) 텍스트형 "Back to Main" 버튼 — RyzeWorkChapterList와
 // 카드 상세(ProjectDetail의 일반 카드 분기)에서 마크업이 동일해 하나로 통합.
-// (히어로/인트로의 절대 위치·pill 스타일 버튼은 시각적으로 달라 별도로 유지한다.)
+// (인트로의 절대 위치·pill 스타일 버튼은 시각적으로 달라 별도로 유지한다.)
 const RyzeBackToMainButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
   <motion.button
     onClick={onClick}
@@ -250,31 +25,36 @@ const RyzeBackToMainButton: React.FC<{ onClick: () => void }> = ({ onClick }) =>
   </motion.button>
 );
 
-// Overview 히어로(카드 스와이프) 다음에 이어지는 첫 콘텐츠 섹션 — 밝은 대지(#F5F5F5) 페이지
-// 3장을 나란히 배치한 인쇄물/룩북 스타일 레이아웃. 페이지 사이의 얇은 틈(gap)으로 뒤에 깔린
-// 흑백 사진이 살짝 비치면서 각 페이지의 구분감을 준다. 각 페이지는 번호, 타이틀, 본문으로 구성되며
-// 세 번째 페이지 우하단에는 브랜드 심볼이 놓인다.
+// Overview 상세 페이지(/projects/1)의 유일한 콘텐츠 — 밝은 대지(#F5F5F5) 페이지 3장을 나란히
+// 배치한 인쇄물/룩북 스타일 레이아웃. 페이지 사이의 얇은 틈(gap)으로 뒤에 깔린 어두운 배경이
+// 비쳐 각 페이지의 구분감을 준다. 각 페이지는 번호, 타이틀, 본문으로 구성된다.
+// 페이지에 들어오면 3장이 아래에서 위로 차례로 올라오고, 그 위에서 글줄이 아래→위로 나타난다.
+// 본문 텍스트 상자의 가로폭(px). 피그마의 "고정 너비(Fixed width) + 높이 자동(Auto height)" 텍스트
+// 박스와 같은 원리 — 글이 이 폭을 넘으면 자동으로 다음 줄로 내려간다. 숫자를 줄이면 줄이 더 자주
+// 접히고, 늘리면 한 줄에 더 많이 들어간다. (2560px 디자인 캔버스 기준 값이라 화면 배율에 맞춰
+// 함께 줄고 커진다.)
+const RYZE_OVERVIEW_BODY_WIDTH = 680;
+
 const RYZE_OVERVIEW_INTRO_PAGES: {
   number: string;
   title: string;
   body?: string[];
   note?: string[];
-  list?: string[];
+  // 분류 제목(title) 아래에 "- 항목"이 이어지는 목록. 제목에는 작대기가 붙지 않는다.
+  groups?: { title: string; items: string[] }[];
   date?: string;
 }[] = [
   {
     number: '01',
     title: 'AI Design Project',
-    // 한 항목이 한 줄(가독성을 위해 직접 줄바꿈한 위치 그대로)이고, 빈 문자열('')은 단락 사이 간격이다.
+    // 한 항목이 한 문단이고(줄바꿈은 아래 RYZE_OVERVIEW_BODY_WIDTH 폭을 넘을 때 자동으로 된다),
+    // 빈 문자열('')은 문단 사이 간격이다.
     body: [
-      '가상의 패션 브랜드 RYZE는, AI라는 매체를 활용해 디자이너가 단일 직군의 경계를 넘어 기획부터',
-      '전략, 시각적 디렉팅에 이르는 과정을 어떻게 입체적으로 확장할 수 있는가 실험하는 프로젝트입니다.',
+      '가상의 패션 브랜드 RYZE는, AI라는 매체를 활용해 디자이너가 단일 직군의 경계를 넘어 기획부터 전략, 시각적 디렉팅에 이르는 과정을 어떻게 입체적으로 확장할 수 있는가 실험하는 프로젝트입니다.',
       '',
-      '본 프로젝트는 단순히 툴의 속도나 결과물 생산에 주목하는 것이 아니라,',
-      'AI를 사고의 지평을 넓히고 비전을 구체화하는 전략적 매개체로 어떻게 다룰 수 있는가에 집중합니다.',
+      '본 프로젝트는 단순히 툴의 속도나 결과물 생산에 주목하는 것이 아니라, AI를 사고의 지평을 넓히고 비전을 구체화하는 전략적 매개체로 어떻게 다룰 수 있는가에 집중합니다.',
       '',
-      '이 과정에서 AI의 결과물을 일방적으로 수용하는 것이 아니라, 예리한 시선으로 맥락을 검증하고 다듬어',
-      '가능성과 브랜드의 철학이 가장 이상적인 형태로 결속되는 지점을 완성해 나갑니다.',
+      '이 과정에서 AI의 결과물을 일방적으로 수용하는 것이 아니라, 예리한 시선으로 맥락을 검증하고 다듬어 가능성과 브랜드의 철학이 가장 이상적인 형태로 결속되는 지점을 완성해 나갑니다.',
     ],
     date: '2026.08 ~ 2026.09',
   },
@@ -286,12 +66,17 @@ const RYZE_OVERVIEW_INTRO_PAGES: {
   {
     number: '03',
     title: 'Tool Used',
-    list: ['Higgsfield', 'Midjourney', 'Claude Code', 'Figma', 'ChatGPT', 'Google Gemini', 'Adobe Photoshop', 'Adobe Illustrator'],
+    groups: [
+      { title: '비주얼 · 영상 에셋 제작', items: ['Higgsfield', 'Midjourney'] },
+      { title: '기획 및 리서치 · 카피라이팅', items: ['ChatGPT', 'Google Gemini'] },
+      { title: 'UI/UX 및 그래픽 디자인', items: ['Figma', 'Adobe Photoshop', 'Adobe Illustrator'] },
+      { title: '웹 · 인터랙션 개발', items: ['Claude Code', 'Github', 'Vercel'] },
+    ],
   },
 ];
 
-// 텍스트 한 줄을 아래에서 위로 밀어올려 등장시키는 마스크 리빌 — RyzeOverviewSlide의 텍스트
-// 전환과 같은 방식(overflow-hidden 마스크 + 안쪽 레이어의 y 이동, opacity는 건드리지 않음)이다.
+// 텍스트 한 줄을 아래에서 위로 밀어올려 등장시키는 마스크 리빌 —
+// overflow-hidden 마스크 + 안쪽 레이어의 y 이동 방식이다(opacity는 건드리지 않음).
 // "revealed"가 false→true로 바뀌는 순간 한 번만 재생되고, delay로 줄마다 순차적으로 나타난다.
 const RevealUp: React.FC<{
   children: React.ReactNode;
@@ -311,9 +96,78 @@ const RevealUp: React.FC<{
   </div>
 );
 
+// 자동 줄바꿈되는 문단을 "화면에 실제로 접힌 줄" 단위로 쪼개서 한 줄씩 RevealUp을 적용한다.
+// 어디서 줄이 접힐지는 폭·폰트에 따라 브라우저가 정하므로 코드에서 미리 알 수 없다 — 그래서
+// 보이지 않는 복사본(measure)에 단어를 하나씩 <span>으로 깔아 두고, 각 단어의 세로 위치(offsetTop)가
+// 같은 것끼리 묶어 "n번째 줄 = 이 단어들"을 알아낸다. 폰트가 늦게 로드돼 줄바꿈이 달라지면 다시
+// 잰다. 줄 수는 onLineCount로 알려줘서, 다음 문단이 이어서 나타날 타이밍(딜레이)을 계산하게 한다.
+const RevealLines: React.FC<{
+  text: string;
+  revealed: boolean;
+  startDelay: number;
+  step?: number;
+  onLineCount?: (count: number) => void;
+}> = ({ text, revealed, startDelay, step = 0.06, onLineCount }) => {
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  const words = text.split(' ');
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const root = measureRef.current;
+      if (!root) return;
+      const rows: string[][] = [];
+      let lastTop = 0;
+      root.querySelectorAll<HTMLElement>('[data-w]').forEach((w) => {
+        const top = w.offsetTop;
+        if (rows.length === 0 || Math.abs(top - lastTop) > 4) {
+          rows.push([]);
+          lastTop = top;
+        }
+        rows[rows.length - 1].push(w.textContent || '');
+      });
+      const next = rows.map((r) => r.join(' '));
+      setLines((prev) => (prev.length === next.length && prev.every((l, i) => l === next[i]) ? prev : next));
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    document.fonts?.addEventListener?.('loadingdone', measure);
+    return () => document.fonts?.removeEventListener?.('loadingdone', measure);
+  }, [text]);
+
+  useEffect(() => {
+    if (lines.length > 0) onLineCount?.(lines.length);
+  }, [lines.length, onLineCount]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={measureRef}
+        aria-hidden
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, visibility: 'hidden', pointerEvents: 'none' }}
+      >
+        {words.map((w, i) => (
+          <React.Fragment key={i}>
+            <span data-w>{w}</span>
+            {i < words.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
+      </div>
+      {lines.map((l, i) => (
+        <RevealUp key={i} revealed={revealed} delay={startDelay + i * step} className="whitespace-nowrap">
+          {l}
+        </RevealUp>
+      ))}
+    </div>
+  );
+};
+
 const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({ onBack, designScale, designCanvasH }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
+  // 본문 문단별로 "화면에 몇 줄로 접혔는지"를 기록해 두는 곳 — 다음 요소(다음 문단, 날짜)가
+  // 앞 문단의 마지막 줄이 나타난 뒤에 이어서 나타나도록 딜레이를 계산하는 데 쓴다.
+  const [lineCounts, setLineCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -336,43 +190,43 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
           (1920/2560/3840)는 전부 md: 기준(1080px)을 그대로 써서 절대 높이가 같아지고 상대
           비중이 달라진다 — 2560 캔버스로 감싸 비율을 유지한다. */}
       <RyzeDesignScaleLayer enabled scale={designScale}>
-      {/* 높이는 1080 고정이 아니라 뷰포트 높이(designCanvasH)의 85% — 위쪽에 히어로 슬라이드가
-          15% 정도만 걸쳐 보이게 하면서 흰색 영역은 예전(1080)보다 위로 더 길게 자란다. 화면을
-          완전히 채우지 않는 건 의도다(스크롤은 문서 맨 아래에 멈추므로 아래쪽이 고정되고 위로 자란다). */}
-      <div className="relative flex" style={{ height: Math.round(Math.max(1080, designCanvasH * 0.85)), gap: '3px' }}>
-        {/* 히어로의 Back to Main은 그 h-screen 박스 안에서만 절대 위치해 스크롤로 3열 레이아웃까지
-            내려오면 화면에서 사라진다 — 이 구간에서도 동일하게 돌아갈 수 있도록 여기 다시 둔다.
-            히어로/Work 화면의 Back to Main과 같은 규칙으로, 해상도와 무관하게 항상 같은 화면 크기
-            (text-sm 14px, 왼쪽 48px/아래 40px)로 보이게 한다 — 스케일 캔버스 안쪽이라 배율의 역수로
-            되돌려 고정한다(위치 오프셋도 역수를 곱해 화면 기준 px로 맞춤). */}
+      {/* 높이는 뷰포트 높이(designCanvasH) 전체 — 히어로가 없어졌으므로 흰색 3분할이 화면을 꽉
+          채운다(스케일을 곱하면 정확히 실제 화면 높이가 된다). */}
+      <div className="relative flex" style={{ height: Math.round(designCanvasH), gap: '3px' }}>
+        {/* Back to Main — Planning의 Back to Work와 완전히 같은 규칙: 여백·배경 상자 없이 글자만
+            (text-sm 14px, 왼쪽 48px/아래 40px)이고, 이 버튼도 스케일 캔버스 안쪽이라 화면 배율을
+            그대로 따라 커지고 작아진다(Planning의 Back to Work도 같은 캔버스 안쪽에서 같은 배율을
+            따른다). 흰색 패널 위라 글자색만 어두운 색(#0A0A0A)이다.
+            패널이 다 올라온 뒤(0.9초 후)에 나타나도록 딜레이를 준다. */}
         <motion.button
           onClick={onBack}
           initial={false}
           animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 12 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="group cursor-pointer absolute z-10 rounded-none text-sm uppercase tracking-widest font-semibold transition-opacity opacity-70 hover:opacity-100 flex items-center gap-2 px-5 py-3"
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: revealed ? 0.9 : 0 }}
+          className="group cursor-pointer absolute z-10 text-sm uppercase tracking-widest font-semibold transition-opacity opacity-70 hover:opacity-100 flex items-center gap-2"
           style={{
-            color: '#F9FAFB',
-            backgroundColor: '#0A0A0A',
+            color: '#0A0A0A',
             fontFamily: RYZE_FONT,
-            bottom: 40 / (designScale || 1),
-            left: 48 / (designScale || 1),
-            scale: 1 / (designScale || 1),
-            originX: 0,
-            originY: 1,
+            bottom: 40,
+            left: 48,
           }}
         >
           <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Main
         </motion.button>
         {RYZE_OVERVIEW_INTRO_PAGES.map((page, i) => {
-          const pageDelay = i * 0.08;
+          // 패널은 i번째마다 0.12초씩 늦게 올라오고, 글줄은 패널이 어느 정도 올라온 뒤(0.45초 후)
+          // 같은 순서로 이어서 나타난다. 숫자를 바꾸면 속도/간격을 조절할 수 있다.
+          const pageDelay = 0.45 + i * 0.12;
           let lineIndex = 0;
           const nextDelay = () => pageDelay + lineIndex++ * 0.06;
           return (
-            <div
+            <motion.div
               key={i}
               className="relative flex-1 h-full flex flex-col px-6 md:px-10 py-8 md:py-12"
               style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A', fontFamily: RYZE_FONT }}
+              initial={false}
+              animate={{ y: revealed ? '0%' : '100%' }}
+              transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: revealed ? i * 0.12 : 0 }}
             >
               <div className="flex flex-col gap-8 md:gap-10 w-full">
                 <RevealUp revealed={revealed} delay={nextDelay()} className="text-[15px] md:text-[16px] tracking-[2px] opacity-70 font-medium">
@@ -382,38 +236,62 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
                   <span style={{ letterSpacing: '-0.28px' }}>{page.title}</span>
                 </RevealUp>
                 {page.body && (
-                  <div className="md:max-w-none whitespace-nowrap text-[15px] md:text-[17px] leading-[1.6]" style={{ opacity: 0.75 }}>
-                    {page.body.map((line, li) =>
-                      line === '' ? <div key={li} className="h-4" /> : <RevealUp key={li} revealed={revealed} delay={nextDelay()}>{line}</RevealUp>,
-                    )}
+                  <div
+                    className="text-[15px] md:text-[20px] leading-[1.6]"
+                    style={{ opacity: 0.75, maxWidth: RYZE_OVERVIEW_BODY_WIDTH, wordBreak: 'keep-all' }}
+                  >
+                    {page.body.map((line, li) => {
+                      if (line === '') return <div key={li} className="h-4" />;
+                      // 이 문단이 시작하는 딜레이 — 앞에서 나온 줄 수만큼 뒤로 민다. 아직 못 쟀으면 3줄로 가정.
+                      const key = `${i}-${li}`;
+                      const startDelay = pageDelay + lineIndex * 0.06;
+                      lineIndex += lineCounts[key] ?? 3;
+                      return (
+                        <RevealLines
+                          key={li}
+                          text={line}
+                          revealed={revealed}
+                          startDelay={startDelay}
+                          onLineCount={(n) => setLineCounts((prev) => (prev[key] === n ? prev : { ...prev, [key]: n }))}
+                        />
+                      );
+                    })}
                   </div>
                 )}
                 {page.note && (
-                  <div className="max-w-[300px] md:max-w-[390px] text-[15px] md:text-[17px] leading-[1.5]" style={{ opacity: 0.75 }}>
+                  <div className="max-w-[300px] md:max-w-[390px] text-[15px] md:text-[20px] leading-[1.5]" style={{ opacity: 0.75 }}>
                     {page.note.map((line, li) => (
                       <RevealUp key={li} revealed={revealed} delay={nextDelay()}>{line}</RevealUp>
                     ))}
                   </div>
                 )}
                 {page.date && (
-                  <RevealUp revealed={revealed} delay={nextDelay()} className="text-[13px] md:text-[14px] tracking-[1px] opacity-60">
+                  <RevealUp revealed={revealed} delay={nextDelay()} className="text-[13px] md:text-[17px] tracking-[1px] opacity-60">
                     {page.date}
                   </RevealUp>
                 )}
-                {page.list && (
-                  <div className="max-w-[300px] text-[15px] md:text-[17px] leading-[2.4]" style={{ opacity: 0.75 }}>
-                    {page.list.map((item, li) => (
-                      <RevealUp key={li} revealed={revealed} delay={nextDelay()}>
-                        <span className="flex">
-                          <span>-</span>
-                          <span className="ml-3">{item}</span>
-                        </span>
-                      </RevealUp>
+                {page.groups && (
+                  <div className="text-[15px] md:text-[20px] leading-[2.4]" style={{ opacity: 0.75 }}>
+                    {page.groups.map((group, gi) => (
+                      // 분류 사이에는 간격(mt-6)을 둔다. 분류 제목은 굵게(font-semibold), 항목은 "- " 형식 그대로.
+                      <div key={gi} className={gi > 0 ? 'mt-6' : ''}>
+                        <RevealUp revealed={revealed} delay={nextDelay()} className="font-semibold whitespace-nowrap">
+                          {group.title}
+                        </RevealUp>
+                        {group.items.map((item, ii) => (
+                          <RevealUp key={ii} revealed={revealed} delay={nextDelay()}>
+                            <span className="flex">
+                              <span>-</span>
+                              <span className="ml-3">{item}</span>
+                            </span>
+                          </RevealUp>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -541,8 +419,7 @@ export const RyzeProjectDetail: React.FC = () => {
   const idx = Math.max(1, Math.min(RYZE_GRID_COUNT, parseInt(n || '1', 10) || 1)) - 1;
   const copy = RYZE_CARD_COPY[idx];
   const portraitImage = RYZE_CARD_IMAGES[idx];
-  // Overview 히어로+인트로가 함께 쓸 스케일/캔버스 높이 — 두 컴포넌트가 각자 따로 계산하면
-  // 리사이즈 타이밍이 프레임 하나씩 어긋날 수 있어 여기서 한 번만 계산해 내려보낸다.
+  // Overview 인트로(흰색 3분할)가 쓸 스케일/캔버스 높이.
   const { scale: overviewScale, canvasH: overviewCanvasH } = useRyzeDesignMetrics(idx === 0);
 
   if (idx === 0) {
@@ -555,11 +432,6 @@ export const RyzeProjectDetail: React.FC = () => {
         className="min-h-screen"
         style={{ backgroundColor: RYZE_BG, color: RYZE_INK }}
       >
-        <RyzeOverviewHero
-          onBack={() => navigate('/project-new')}
-          designScale={overviewScale}
-          designCanvasH={overviewCanvasH}
-        />
         <RyzeOverviewIntro onBack={() => navigate('/project-new')} designScale={overviewScale} designCanvasH={overviewCanvasH} />
       </motion.div>
     );
