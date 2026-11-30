@@ -576,7 +576,7 @@ const RyzePlanningTextColumn: React.FC<{
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: false, amount: 0.3 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-      className="mt-3 text-base md:text-lg font-bold leading-relaxed"
+      className="mt-3 text-base md:text-[20px] font-bold leading-relaxed"
       style={{ color: ink, fontFamily: RYZE_FONT }}
     >
       {title}
@@ -587,7 +587,7 @@ const RyzePlanningTextColumn: React.FC<{
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: false, amount: 0.3 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-        className="mt-2 text-[15px] md:text-[17px] leading-[1.6]"
+        className="mt-2 text-[15px] md:text-[20px] leading-[1.6]"
         style={{ color: ink, opacity: 0.75, fontFamily: RYZE_FONT }}
       >
         {subtitle}
@@ -598,7 +598,7 @@ const RyzePlanningTextColumn: React.FC<{
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: false, amount: 0.3 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: subtitle ? 0.4 : 0.3 }}
-      className={`${subtitle ? 'mt-16' : 'mt-12'} flex flex-col gap-4 text-[15px] md:text-[17px] leading-[1.6]`}
+      className={`${subtitle ? 'mt-16' : 'mt-12'} flex flex-col gap-4 text-[15px] md:text-[20px] leading-[1.6]`}
       style={{ color: ink, opacity: 0.75, fontFamily: RYZE_FONT }}
     >
       {paragraphs.map((p, i) => (
@@ -612,7 +612,7 @@ const RyzePlanningTextColumn: React.FC<{
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: false, amount: 0.3 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: subtitle ? 0.5 : 0.4 }}
-        className="mt-16 flex flex-col gap-1 text-[15px] md:text-[17px] leading-[1.6]"
+        className="mt-16 flex flex-col gap-1 text-[15px] md:text-[20px] leading-[1.6]"
         style={{ color: '#9A9A9A', fontFamily: RYZE_FONT }}
       >
         {sources.map((s, i) => (
@@ -630,7 +630,7 @@ const RyzePlanningTextColumn: React.FC<{
       >
         <div className="w-1 shrink-0" style={{ backgroundColor: '#0A0A0A' }} />
         <p
-          className="text-[15px] md:text-[17px] font-medium italic leading-relaxed whitespace-pre"
+          className="text-[15px] md:text-[20px] font-medium italic leading-relaxed whitespace-pre"
           style={{ color: ink, fontFamily: RYZE_FONT }}
         >
           {quote}
@@ -672,7 +672,7 @@ const RYZE_PLANNING_IMAGES = [
   'RYZE/KakaoTalk_20260908_231704246.webp',
   'RYZE/KakaoTalk_20260909_011001610.webp',
   'RYZE/123123.webp',
-  'RYZE/로고(심볼)_누끼제거_블랙.webp',
+  'RYZE/logo-symbol-black.webp',
 ];
 // Work 챕터(Planning/Brand & Visuals/Content Design)에 들어가기 전에 부르는 미리 받기 — 챕터 목록 화면과
 // Work 인트로가 같은 것을 부른다.
@@ -861,7 +861,7 @@ const RyzePersonaPhotoPanel: React.FC = () => (
         반올림 오차로 생기는 좌측 모서리의 얇은 흰 틈(패널 배경색이 비쳐 보임)을
         overflow-hidden이 흡수하게 한다 — 문제 정의 사진 배경들과 같은 패턴. */}
     <img
-      src={getImageUrl('RYZE/카드 이미지 샘플.webp')}
+      src={getImageUrl('RYZE/card-image-sample.webp')}
       alt=""
       className="absolute w-full h-full object-cover"
       style={{ left: -2, top: -2, width: 'calc(100% + 4px)', height: 'calc(100% + 4px)', objectPosition: '75% center' }}
@@ -1709,27 +1709,38 @@ const RyzeWorkChapterDetail: React.FC = () => {
             {RYZE_DAWN_IMAGES.length > 1 && (() => {
               const isLast = dawnImageIndex === RYZE_DAWN_IMAGES.length - 1;
               const Icon = isLast ? ChevronLeft : ChevronRight;
+              // 이 화면은 2560px 디자인 캔버스를 designScale배로 축소해서 보여준다(해상도가 낮을수록
+              // designScale이 작아짐). 버튼·카운터를 고정 px로 두면 같이 줄어 작아지므로, 원하는
+              // "실제 화면 px"을 designScale로 나눈 값으로 그려서 축소 후에도 항상 같은 크기가 되게 한다.
+              const k = designScale > 0 ? 1 / designScale : 1;
               return (
                 <>
                   <button
                     type="button"
                     onClick={() => setDawnImageIndex((prev) => (prev + 1) % RYZE_DAWN_IMAGES.length)}
                     aria-label="다음 이미지"
-                    className={`group absolute top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-105 ${
-                      isLast ? 'left-5' : 'right-5'
-                    }`}
-                    style={{ backgroundColor: 'rgba(10, 10, 10, 0.55)', backdropFilter: 'blur(4px)' }}
+                    className="group absolute top-1/2 -translate-y-1/2 z-10 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-105"
+                    style={{
+                      width: 44 * k,
+                      height: 44 * k,
+                      ...(isLast ? { left: 20 * k } : { right: 20 * k }),
+                      backgroundColor: 'rgba(10, 10, 10, 0.55)',
+                      backdropFilter: 'blur(4px)',
+                    }}
                   >
                     <Icon
-                      className={`w-5 h-5 transition-transform duration-300 ${
+                      className={`transition-transform duration-300 ${
                         isLast ? 'group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'
                       }`}
-                      style={{ color: '#F9FAFB' }}
+                      style={{ width: 20 * k, height: 20 * k, color: '#F9FAFB' }}
                     />
                   </button>
                   <div
-                    className="absolute right-7 top-4 z-10 text-base font-semibold tabular-nums"
+                    className="absolute z-10 font-semibold tabular-nums"
                     style={{
+                      right: 28 * k,
+                      top: 16 * k,
+                      fontSize: 16 * k,
                       color: RYZE_DAWN_IMAGES[dawnImageIndex].dark ? '#F9FAFB' : '#0A0A0A',
                       fontFamily: RYZE_FONT,
                     }}
@@ -2104,13 +2115,13 @@ const RyzeWorkChapterDetail: React.FC = () => {
                       이 export가 배경색으로 꽉 찬 불투명 PNG라 밑을 지나는 연결선이 심볼 박스
                       영역에서 가려지는 문제가 있었다(별도 브릿지로 땜질했다가 어긋나서 결국
                       제거). 사용자가 실제 누끼(알파 투명) 딴 원본 아트웍
-                      (`로고(심볼)_누끼제거_블랙.webp`, 2048x1152, 별 잉크 바운딩박스는
+                      (`logo-symbol-black.webp`, 2048x1152, 별 잉크 바운딩박스는
                       548,226~1522,888)을 줘서 교체 — 투명 배경이라 연결선이 별 주변에서 자연스럽게
                       비쳐 보이고, 해상도도 높아져(2048x1152) 확대해도 덜 흐리다. width/height/left/top은
                       이 잉크 바운딩박스가 이전 248x169 박스와 정확히 같은 화면 크기·위치에 오도록
                       역산한 값(scale ≈ 248/974)이다. */}
                   <img
-                    src={getImageUrl('RYZE/로고(심볼)_누끼제거_블랙.webp')}
+                    src={getImageUrl('RYZE/logo-symbol-black.webp')}
                     alt=""
                     className="absolute pointer-events-none select-none"
                     style={{ left: ppx(222 - 100), top: ppx(648 + 2.5), width: ppx(522), height: ppx(294) }}

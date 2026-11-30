@@ -34,8 +34,8 @@ const RYZE_INTRO_SOUNDS = [
   'RYZE/elevator-move.mp3',
   'RYZE/elevator-arrival.mp3',
   'RYZE/elevator-door-open.mp3',
-  'RYZE/전화벨.wav',
-  "RYZE/듣고있어(I'm Listening).mp3",
+  'RYZE/phone-ring.wav',
+  'RYZE/im-listening.mp3',
 ] as const;
 const ryzeIntroSoundCache = new Map<string, HTMLAudioElement>();
 // 미리 받아 둔 효과음을 꺼낸다 — 처음 꺼낼 땐 준비된 객체 그대로, 다시 꺼낼 땐 복제본(같은 HTTP
@@ -257,7 +257,7 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
     let ringFadeTimer: number | undefined;
 
     const ringStartTimer = window.setTimeout(() => {
-      ring = takeRyzeIntroSound('RYZE/전화벨.wav');
+      ring = takeRyzeIntroSound('RYZE/phone-ring.wav');
       ring.volume = 0;
       ring.play().catch(() => {});
       const t0 = performance.now();
@@ -277,7 +277,7 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
     }, listenAtMs);
 
     const listenTimer = window.setTimeout(() => {
-      const listen = takeRyzeIntroSound("RYZE/듣고있어(I'm Listening).mp3");
+      const listen = takeRyzeIntroSound('RYZE/im-listening.mp3');
       const LISTEN_VOLUME = 0.15;
       const FADE_OUT_S = 0.4;
       listen.volume = LISTEN_VOLUME;

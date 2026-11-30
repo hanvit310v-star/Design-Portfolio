@@ -15,7 +15,7 @@ const RYZE_GALLERY_LIGHT_BG = '#F9FAFB';
 const BX_ITEMS: [string, number][] = [
   ['1.webp', 2492],
   ['2.webp', 1148],
-  ['최종_컬러.webm', 1244], // 3번 자리 — 이미지 대신 영상(1670×1244)
+  ['final-color.webm', 1244], // 3번 자리 — 이미지 대신 영상(1670×1244)
   ['4.webp', 3026],
   ['5.webp', 5402],
   ['6.webp', 5446],
