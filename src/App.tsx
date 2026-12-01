@@ -198,81 +198,6 @@ const ScrollToTopButton = React.memo(() => {
   );
 });
 
-const CurtainTransition = ({ projectId }: { projectId: number }) => {
-  if (projectId !== 2) return null;
-
-  const shortTitle = '29CM';
-  const isMacOS = typeof window !== 'undefined' ? /Mac|iPod|iPhone|iPad/.test(navigator.userAgent) : false;
-  
-  const fontStack = isMacOS ? "'Jost', sans-serif" : "'Century Gothic', 'Avant Garde Gothic', sans-serif";
-  const logoSizeClass = isMacOS ? "text-[48px] md:text-[96px]" : "text-[72px] md:text-[144px]";
-  const descSizeClass = isMacOS ? "text-[8px] md:text-[11px]" : "text-[9px] md:text-[13px]";
-  const spacingClass = isMacOS ? "mr-1 md:mr-2" : "mr-1 md:mr-3";
-  const gapClass = isMacOS ? "mt-4 md:mt-6" : "mt-6 md:mt-10";
-  
-  return (
-    <motion.div 
-      className="fixed inset-x-0 top-0 z-[9999] overflow-hidden bg-[#050505] shadow-[0_30px_60px_rgba(0,0,0,0.4),0_10px_30px_rgba(0,0,0,0.2)]"
-      initial={{ height: '100vh' }}
-      animate={{ height: '0vh' }}
-      transition={{ delay: 2.1, duration: 1.1, ease: [0.05, 0.95, 0.1, 1] }}
-    >
-      <div className="absolute inset-x-0 top-0 h-[100vh] flex flex-col items-center justify-center">
-        {/* Background Video */}
-        <motion.video 
-          autoPlay 
-          loop 
-          muted 
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.6 }}
-          transition={{ duration: 1.5, ease: "easeInOut" }}
-          src={getImageUrl('29CM/Interaction.webm')}
-        />
-
-        {/* Ambient Light */}
-        <motion.div 
-          className="absolute inset-0 w-full h-full"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.9 }}
-          transition={{ duration: 1.5, ease: "easeInOut" }}
-          style={{ background: 'radial-gradient(100% 90% at 50% 100%, rgba(228, 107, 34, 0.45) 0%, rgba(228, 107, 34, 0.15) 50%, transparent 100%)' }}
-        />
-        
-        <div 
-          className="flex overflow-hidden relative z-10 items-center"
-          style={{ fontFamily: fontStack }}
-        >
-          {shortTitle.split('').map((char, index) => (
-            <motion.span
-              key={index}
-              className={`inline-block tracking-wide md:tracking-[0.05em] text-white ${logoSizeClass} ${spacingClass} last:mr-0 leading-none`}
-              style={{ fontWeight: 300, WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale' }}
-              initial={{ y: '100%' }}
-              animate={{ y: '0%' }}
-              transition={{ delay: index * 0.08 + 0.3, duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
-            >
-              {char}
-            </motion.span>
-          ))}
-        </div>
-        
-        <motion.div
-          className={`${gapClass} text-center text-white tracking-[0.1em] md:tracking-[0.15em] ${descSizeClass} leading-[2] relative z-10`}
-          style={{ fontFamily: fontStack, fontWeight: 300, WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale' }}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
-        >
-          <p>29CM IS A CURATED SELECT SHOP FOR REFINED TASTES</p>
-          <p>WE HELP OUR CUSTOMERS DISCOVER BETTER CHOICES</p>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-};
-
 const ProjectDetail: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -367,12 +292,10 @@ const ProjectDetail: React.FC = () => {
   return (
     <motion.div 
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1, transition: { duration: project.id === 2 ? 0 : 0.4 } }}
+      animate={{ opacity: 1, transition: { duration: 0.4 } }}
       exit={{ opacity: 1, transition: { duration: 0.4 } }}
       className="relative min-h-screen bg-[#050505] text-white font-sans selection:bg-white/30"
     >
-      <CurtainTransition projectId={project.id} />
-      
       {/* Wipe Overlay on Exit */}
       <motion.div
         initial={{ x: '-100%' }}
@@ -387,7 +310,7 @@ const ProjectDetail: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, y: -70 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: project.id === 2 ? 2.9 : 0.4, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.4, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="absolute inset-0 bg-[#050505]/90 border-b border-white/10 pointer-events-auto"
         />
         <div className="absolute inset-0 flex items-center justify-between px-4 md:px-8 lg:px-16 pointer-events-none">
@@ -395,7 +318,7 @@ const ProjectDetail: React.FC = () => {
             onClick={onBack} 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: project.id === 2 ? 3.0 : 0.5, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ delay: 0.5, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="cursor-pointer text-sm uppercase tracking-widest text-white/60 hover:text-white transition-colors flex items-center gap-2 pointer-events-auto"
           >
             <ArrowRight className="w-4 h-4 rotate-180" /> Back to HOME
@@ -438,7 +361,7 @@ const ProjectDetail: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: project.id === 2 ? 2.4 : 0.4, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.4, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 flex flex-col items-start max-w-[1600px] w-full mx-auto"
         >
           <div className="text-[11px] text-white/40 mb-8 flex items-center gap-2 font-semibold font-sans tracking-normal uppercase">
@@ -455,7 +378,7 @@ const ProjectDetail: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: project.id === 2 ? 2.5 : 0.5, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.5, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="flex justify-start max-w-[1600px] w-full mx-auto"
         >
           <div className="w-full max-w-[1200px] flex flex-col gap-10 md:gap-16">
@@ -727,7 +650,7 @@ const BadgeSection = React.memo(() => {
           {/* 소개 본문 */}
           <div className="mt-12">
             <p className="border-l border-white/20 pl-5 font-sans text-base md:text-lg italic font-bold leading-relaxed tracking-wide text-white/80">
-              자신이 모르고 있던 편견이나 사각지대를 인식할 때 진정한 이해가 시작된다.
+              자신이 모르고 있던 편견이나 사각지대를 인식할 때 진정한 이해가 시작됩니다.
             </p>
             <div className="mt-20 space-y-4 text-base md:text-lg leading-[1.9] text-neutral-400" style={{ fontFamily: "'Pretendard', sans-serif", fontWeight: 400 }}>
               <p>안녕하세요, 디자이너 조한빛입니다.</p>
@@ -758,7 +681,7 @@ const BadgeSection = React.memo(() => {
       <div className="w-full h-[55vh] lg:h-[1200px] lg:w-[54%] xl:w-[56%] lg:absolute lg:right-0 lg:top-1/2 lg:-translate-y-[58%] order-2 pointer-events-none lg:pointer-events-auto">
         <iframe
           ref={iframeRef}
-          src="badge.html?embed=1&v=13"
+          src="badge.html?embed=1&v=14"
           onLoad={handleIframeLoad}
           className="block w-full h-full border-0"
           title="사원증 애니메이션"
