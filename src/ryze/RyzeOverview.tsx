@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
+import { getRyzeGalleryBg } from './RyzeWorkGallery';
 
 
 // 화면 상단에 놓이는 평범한(pill이 아닌) 텍스트형 "Back to Main" 버튼 — RyzeWorkChapterList와
@@ -308,6 +309,16 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
 // Next 링크 안내줄에 쓰는 카드별 부제 — 그리드 카드 라벨("No 0N — …")의 뒷부분과 같은 문구.
 const RYZE_NEXT_CARD_KICKER = ['A Brief Walkthrough', 'The Craft', 'The Method', 'The Reflection'];
 
+// AI Workflow Deep-dive(/projects/3) 이미지 — 위에서 아래 순서. public/ 기준 경로.
+const RYZE_AI_WORKFLOW_IMAGES = [1, 2, 3, 4, 5].map((n) => `RYZE/ai-workflow/${n}.webp`);
+// 이미지 열 폭 = min(화면의 widthPct%, maxPx) 가운데 정렬 — Brand & Visuals 갤러리와 같은 규칙인데
+// 거기(62% / 1400px)보다 여백이 적도록 넓게 잡았다. 숫자를 키우면 여백이 줄고 줄이면 늘어난다.
+const RYZE_AI_WORKFLOW_WIDTH_PCT = 80;
+const RYZE_AI_WORKFLOW_MAX_PX = 1800;
+// 이미지 열 바깥쪽 글로우 — Brand & Visuals 갤러리의 검정 그림자(RyzeWorkGallery.tsx의 shadow)와
+// 같은 규격(번지는 10px + 가장자리 3px 2겹)에서 색만 흰색으로 바꿨다. 투명도(0.6/0.7)를 올리면 더 진해진다.
+const RYZE_AI_WORKFLOW_GLOW = '0 0 10px 0 rgba(255,255,255,0.3), 0 0 3px 0 rgba(255,255,255,0.35)';
+
 const RYZE_WORK_CHAPTER_LIST: { title: string; slug: string }[] = [
   { title: 'Planning', slug: 'planning' },
   { title: 'Brand & Visuals', slug: 'brand-design' },
@@ -450,6 +461,46 @@ export const RyzeProjectDetail: React.FC = () => {
   // 임베드 클립) 재현. 훅을 써야 해서 별도 컴포넌트(RyzeWorkChapterList)로 분리했다.
   if (idx === 1) {
     return <RyzeWorkChapterList onBack={() => navigate('/project-new')} onOpen={(slug) => navigate(`/projects/2/${slug}`)} />;
+  }
+
+  // "AI Workflow Deep-dive" 카드(그리드 3번째, idx===2) 전용 — 세로로 긴 이미지 5장을
+  // 번호 순서대로 가로폭 100%로 틈 없이 이어 붙인다. 이미지가 1~5.webp로 번호가 매겨져 있어
+  // 배열 순서만 바꾸면 순서도 바뀐다. (원본 3840px 폭 WebP, 화질 90)
+  if (idx === 2) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.4 }}
+        className="min-h-screen"
+        style={{ backgroundColor: getRyzeGalleryBg('brand-design') ?? RYZE_BG, color: RYZE_INK }}
+      >
+        {/* 이미지 위에 떠 있는 뒤로가기 — mix-blend-difference라 밝은/어두운 배경 어디서나 보인다. */}
+        <div className="fixed top-0 left-0 z-20 px-6 md:px-12 py-10 mix-blend-difference">
+          <RyzeBackToMainButton onClick={() => navigate('/project-new')} />
+        </div>
+        {/* 양옆은 Brand & Visuals와 같은 어두운 대지색, 가운데에 이미지 열 */}
+        <div className="mx-auto" style={{ width: `min(${RYZE_AI_WORKFLOW_WIDTH_PCT}%, ${RYZE_AI_WORKFLOW_MAX_PX}px)`, boxShadow: RYZE_AI_WORKFLOW_GLOW }}>
+          {RYZE_AI_WORKFLOW_IMAGES.map((src, i) => (
+            <img
+              key={src}
+              src={getImageUrl(src)}
+              alt={`AI Workflow ${i + 1}`}
+              className="block w-full h-auto select-none"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              draggable={false}
+            />
+          ))}
+        </div>
+        <RyzeNextLink
+          kicker={`Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}`}
+          label={RYZE_CARD_COPY[idx + 1].title}
+          onClick={() => navigate(`/projects/${idx + 2}`)}
+        />
+      </motion.div>
+    );
   }
 
   return (

@@ -859,13 +859,18 @@ const RyzeBgmTrackList: React.FC<{ inkColor: string }> = ({ inkColor }) => {
   );
 };
 
-export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onDarkBg = false }) => {
+// 색 규칙: 토글 바로 뒤에 실제로 그려진 화면(이미지/영상 픽셀·배경색)의 밝기를 실시간으로 읽어
+// (useRyzeBackdropIsDark — Next 버튼과 같은 감지기) 어두우면 밝은 알약, 밝으면 어두운 알약으로
+// 자동 반전한다. 호출부가 화면별로 따로 정해주던 onDarkBg는 이제 "첫 측정 전 초기값"일 뿐이다.
+export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onDarkBg = true }) => {
   const [hovered, setHovered] = useState(false);
-  const inkColor = onDarkBg ? '#F9FAFB' : '#0A0A0A';
+  const rootRef = useRef<HTMLDivElement>(null);
+  const isDarkBackdrop = useRyzeBackdropIsDark(rootRef, onDarkBg);
+  const inkColor = isDarkBackdrop ? '#F9FAFB' : '#0A0A0A';
   return (
     // select-none: 곡명/토글은 일반 텍스트라 클릭하면 브라우저가 그 자리에 선택(캐럿) 위치를 만들어
     // 깜빡이는 커서가 뜬다 — 선택 자체를 막아 없앤다.
-    <div className="relative select-none" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <div ref={rootRef} className="relative select-none" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       <AnimatePresence>
         {hovered && (
           <motion.div
@@ -882,7 +887,7 @@ export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onD
         )}
       </AnimatePresence>
       <div className="flex items-center justify-center" style={{ width: 64, height: 56 }}>
-        <RyzeMusicToggle onDarkBg={onDarkBg} />
+        <RyzeMusicToggle onDarkBg={isDarkBackdrop} />
       </div>
     </div>
   );
