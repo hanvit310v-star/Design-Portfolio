@@ -312,11 +312,11 @@ const RYZE_NEXT_CARD_KICKER = ['A Brief Walkthrough', 'The Craft', 'The Method',
 // AI Workflow Deep-dive(/projects/3) 이미지 목록(경로+크기)은 shared.tsx의 RYZE_AI_WORKFLOW_IMAGES.
 // 이미지 열 폭 = min(화면의 widthPct%, maxPx) 가운데 정렬 — Brand & Visuals 갤러리와 같은 규칙인데
 // 거기(62% / 1400px)보다 여백이 적도록 넓게 잡았다. 숫자를 키우면 여백이 줄고 줄이면 늘어난다.
-const RYZE_AI_WORKFLOW_WIDTH_PCT = 80;
-const RYZE_AI_WORKFLOW_MAX_PX = 1800;
+const RYZE_AI_WORKFLOW_WIDTH_PCT = 70;
+const RYZE_AI_WORKFLOW_MAX_PX = 1600;
 // 이미지 열 바깥쪽 글로우 — Brand & Visuals 갤러리의 검정 그림자(RyzeWorkGallery.tsx의 shadow)와
-// 같은 규격(번지는 10px + 가장자리 3px 2겹)에서 색만 흰색으로 바꿨다. 투명도(0.6/0.7)를 올리면 더 진해진다.
-const RYZE_AI_WORKFLOW_GLOW = '0 0 10px 0 rgba(255,255,255,0.3), 0 0 3px 0 rgba(255,255,255,0.35)';
+// 같은 규격(번지는 10px + 가장자리 3px 2겹)에서 색만 흰색으로 바꿨다. 투명도(0.2/0.25)를 올리면 더 밝아진다.
+const RYZE_AI_WORKFLOW_GLOW = '0 0 10px 0 rgba(255,255,255,0.2), 0 0 3px 0 rgba(255,255,255,0.25)';
 
 const RYZE_WORK_CHAPTER_LIST: { title: string; slug: string }[] = [
   { title: 'Planning', slug: 'planning' },
@@ -472,7 +472,8 @@ export const RyzeProjectDetail: React.FC = () => {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.4 }}
-        className="min-h-screen"
+        // 첫 장 위 여백 — Brand & Visuals 갤러리(RyzeWorkGallery.tsx)와 같은 pt-24 md:pt-28
+        className="min-h-screen pt-24 md:pt-28"
         style={{ backgroundColor: getRyzeGalleryBg('brand-design') ?? RYZE_BG, color: RYZE_INK }}
       >
         {/* 이미지 위에 떠 있는 뒤로가기 — mix-blend-difference라 밝은/어두운 배경 어디서나 보인다. */}
