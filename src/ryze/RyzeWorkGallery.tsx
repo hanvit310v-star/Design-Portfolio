@@ -8,8 +8,9 @@ const RYZE_GALLERY_DARK_BG = '#161616';
 const RYZE_GALLERY_LIGHT_BG = '#F9FAFB';
 
 // [파일명, 세로 px] 목록 — public/RYZE/<folder> 폴더의 파일을 숫자 순서대로 세로로 이어 붙인다
-// (29CM/CGV 상세의 PortfolioImages와 같은 "이미지 이어붙이기" 방식). 파일은 원본(가로 3840px)
-// 그대로 쓰고 별도 리사이즈/압축을 하지 않는다. 세로 값은 lazy 로딩 중에도 레이아웃이 밀리지 않게
+// (29CM/CGV 상세의 PortfolioImages와 같은 "이미지 이어붙이기" 방식). 세로 값은 가로 3840px
+// 기준 비율값이다(실제 파일은 표시 폭 최대 1500px × 레티나 2배에 맞춰 가로 3000px로 줄여 두었다 —
+// 비율은 같으므로 이 값은 그대로 둔다. 3000px를 넘는 새 이미지를 넣을 땐 같은 폭으로 줄인다). 세로 값은 lazy 로딩 중에도 레이아웃이 밀리지 않게
 // aspect-ratio를 미리 잡아두는 용도다. 영상(.webm/.mp4)은 해상도가 달라(아래 VIDEO_W) 자기
 // 비율로 잡는다.
 const BX_ITEMS: [string, number][] = [
@@ -283,17 +284,23 @@ const GalleryVideo: React.FC<{
         }
       };
     }
+    // 소리 없는 영상 — 처음 보일 때 처음부터 재생하고, 화면을 벗어나면 일시정지(안 보이는 동안
+    // 영상 디코딩이 CPU/GPU를 계속 쓰지 않게), 다시 들어오면 멈췄던 지점부터 이어서 재생한다.
+    let started = false;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
-        el.currentTime = 0;
-        el.play().catch(() => {});
-        io.disconnect();
+        // isIntersecting은 1px만 걸쳐도 true라서, 30% 이상 보이는지는 비율로 직접 판단한다.
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
+          if (!started) { el.currentTime = 0; started = true; }
+          el.play().catch(() => {});
+        } else if (!el.paused) {
+          el.pause();
+        }
       },
-      { threshold: 0.3 },
+      { threshold: [0, 0.3] },
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); el.pause(); };
   }, [withSound]);
   return (
     <video

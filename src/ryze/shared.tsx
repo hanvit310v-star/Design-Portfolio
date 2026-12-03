@@ -220,9 +220,12 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 들린다. SHOWROOM을 기준(1)으로, RUNWAY는 그와 같은 체감 음량이 되도록 10^(-34.4/20)≈0.02배로
 // 낮췄는데, 실제로 들어보니 조금 작게 들려 0.035배(≈ +5dB)로 올렸다. 모든 페이드인/아웃의
 // "최대 음량"이 이 gain이다.
+// boost — audio.volume은 1을 넘길 수 없어, 1보다 더 키우고 싶을 땐 Web Audio 증폭(GainNode)으로 곱한다.
+// 파일을 다시 인코딩하지 않으므로 음질 손실이 없다. SHOWROOM은 피크가 -27dB라 1.26배(+2dB)로 키워도
+// 소리가 깨지지(클리핑) 않는다. RUNWAY는 gain만 같은 비율로 올렸다(0.058 → 0.073, +2dB).
 export const RYZE_BGM_TRACKS = [
-  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, resumable: true },
-  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway.mp3', gain: 0.058, resumable: false },
+  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.26, resumable: true },
+  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway.mp3', gain: 0.073, boost: 1, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
@@ -244,7 +247,34 @@ let ryzeDucked = false;
 let ryzeInArea = false;
 
 // 오디오뿐 아니라 소리 나는 영상(<video>)도 같은 페이드 함수를 쓰므로 HTMLMediaElement 기준.
-export type RyzeAudio = HTMLMediaElement & { _fadeTimer?: number };
+export type RyzeAudio = HTMLMediaElement & { _fadeTimer?: number; _boosted?: boolean };
+// 곡의 boost(>1)를 Web Audio 증폭으로 적용한다. 오디오를 Web Audio에 한 번 연결하면 소리가 그 경로로만
+// 나가므로, AudioContext가 실제로 돌아가는(running) 상태일 때만 연결한다 — 멈춘(suspended) 상태에서
+// 연결하면 무음이 된다. 재생이 성공한 뒤(=사용자 조작이 있었던 뒤)에 부르므로 보통 바로 연결되고,
+// 그 전까지는 증폭 없이 원래 음량으로 재생된다.
+let ryzeBoostCtx: AudioContext | null = null;
+const applyRyzeBoost = (audio: RyzeAudio, boost: number) => {
+  if (boost <= 1 || audio._boosted) return;
+  try {
+    if (!ryzeBoostCtx) {
+      const Ctor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!Ctor) return;
+      ryzeBoostCtx = new Ctor();
+    }
+    const ctx = ryzeBoostCtx!;
+    const attach = () => {
+      if (audio._boosted || ctx.state !== 'running') return;
+      const gain = ctx.createGain();
+      gain.gain.value = boost;
+      ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+      audio._boosted = true;
+    };
+    if (ctx.state === 'running') attach();
+    else ctx.resume().then(attach).catch(() => {});
+  } catch {
+    // 증폭을 못 붙여도 원래 음량으로 재생은 계속된다.
+  }
+};
 const ryzeAudios: (RyzeAudio | null)[] = RYZE_BGM_TRACKS.map(() => null);
 const getRyzeAudio = (i: number): RyzeAudio => {
   let audio = ryzeAudios[i];
@@ -379,6 +409,7 @@ const playRyzeTrackWithFade = (i: number) => {
   audio.muted = false;
   setRyzeBgmState({ waiting: true });
   audio.play().then(() => {
+    applyRyzeBoost(audio, RYZE_BGM_TRACKS[i].boost);
     if (token !== ryzePlayToken) return;
     setRyzeBgmState({ waiting: false });
     // 대기 중에 사용자가 끄거나 곡을 바꿨다면 이 곡을 살리지 않는다.
@@ -549,6 +580,7 @@ export function useRyzeBgm(pathname: string) {
         // 막았다면(사용자 조작 없이 링크로 바로 진입) 첫 입력에서 재시도하도록 건다.
         const token = ++ryzePlayToken;
         audio.play().then(() => {
+          applyRyzeBoost(audio, RYZE_BGM_TRACKS[sectionTrack].boost);
           if (token === ryzePlayToken) setRyzeBgmState({ playing: true });
         }).catch(() => {
           if (token === ryzePlayToken && ryzeInArea) armRyzeAutoplayUnlock();
