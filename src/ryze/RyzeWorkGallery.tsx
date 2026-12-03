@@ -130,10 +130,83 @@ const galleryImageSrcs = (slug: string): string[] => {
   });
   return files.filter((file) => !isVideo(file)).map((file) => getImageUrl(`${g.folder}/${file}`));
 };
-// B — 두 갤러리의 맨 위 이미지 몇 장(첫 화면에 보이는 것들)을 디코딩까지 미리 해둔다. 엘리베이터 화면
-// (챕터 목록)이나 Work 인트로가 시작되는 시점에 불러, 챕터를 누르자마자 바로 보이게 한다.
+// 영상 포스터 — 영상 첫 장면을 캡처한 작은 이미지. 영상이 아직 덜 받아졌을 때 검은 칸 대신 보여서,
+// 느린 인터넷에서도 화면이 멈춘 것처럼 보이지 않는다. 새 영상을 넣으면 첫 장면 webp를 같은 폴더에 두고 여기 추가.
+const VIDEO_POSTERS: Record<string, string> = {
+  'final-color.webm': 'final-color-poster.webp',
+  '8-1-web.mp4': '8-1-poster.webp',
+};
+const galleryPosterSrc = (slug: string, file: string) => {
+  const poster = VIDEO_POSTERS[file];
+  return poster ? getImageUrl(`${GALLERIES[slug].folder}/${poster}`) : undefined;
+};
+
+// 메인 컬럼 영상 미리 받기 — 엘리베이터 화면에서 <video> 요소를 미리 만들어 받기 시작하고, 챕터에
+// 들어가면 새 요소를 만들지 않고 이 요소를 그대로 화면에 끼워 넣는다(GalleryWarmVideo). 영상은 이미지와
+// 달리 다른 <video>끼리 받아 둔 데이터를 공유한다는 보장이 없어서, 같은 요소를 재사용해야 확실하다.
+const ryzeWarmVideos = new Map<string, HTMLVideoElement>();
+const getRyzeWarmVideo = (src: string, poster?: string) => {
+  let el = ryzeWarmVideos.get(src);
+  if (!el) {
+    el = document.createElement('video');
+    el.muted = true;
+    el.loop = true;
+    el.playsInline = true;
+    el.setAttribute('muted', '');
+    el.setAttribute('playsinline', '');
+    el.disablePictureInPicture = true;
+    el.preload = 'auto';
+    if (poster) el.poster = poster;
+    el.src = src;
+    ryzeWarmVideos.set(src, el);
+  }
+  return el;
+};
+const galleryMainVideos = (slug: string) =>
+  GALLERIES[slug].items.filter(([file]) => isVideo(file)).map(([file]) => ({
+    src: getImageUrl(`${GALLERIES[slug].folder}/${file}`),
+    poster: galleryPosterSrc(slug, file),
+  }));
+// 다른 챕터로 들어가면 그 챕터와 상관없는 영상 받기를 멈춰, 지금 볼 이미지와 대역폭을 다투지 않게 한다.
+// (화면에 붙어 있는 영상은 건드리지 않는다.) 다음에 엘리베이터 화면에 오면 다시 받기 시작한다.
+let ryzeWarmBlocked = false;
+export const stopRyzeGalleryVideoWarm = (keepSlug?: string) => {
+  // 엘리베이터에서 시작한 받기 순서가 아직 영상 차례 전이라면, 이후에도 영상을 만들지 않게 막아 둔다.
+  ryzeWarmBlocked = !(keepSlug && GALLERIES[keepSlug] && galleryMainVideos(keepSlug).length > 0);
+  const keep = new Set(keepSlug && GALLERIES[keepSlug] ? galleryMainVideos(keepSlug).map((v) => v.src) : []);
+  ryzeWarmVideos.forEach((el, src) => {
+    if (keep.has(src) || el.isConnected) return;
+    el.removeAttribute('src');
+    el.load();
+    ryzeWarmVideos.delete(src);
+  });
+};
+// 영상이 재생을 시작할 만큼 받아졌거나(canplay) 일정 시간이 지나면 다음 받기로 넘어간다.
+const VIDEO_WARM_WAIT_MS = 4000;
+const waitVideoCanPlay = (el: HTMLVideoElement) =>
+  new Promise<void>((resolve) => {
+    if (el.readyState >= 3) return resolve();
+    const done = () => { el.removeEventListener('canplay', done); clearTimeout(t); resolve(); };
+    const t = window.setTimeout(done, VIDEO_WARM_WAIT_MS);
+    el.addEventListener('canplay', done);
+  });
+
+// B — 엘리베이터 화면(챕터 목록)이나 Work 인트로가 시작되는 시점에 부르는 미리 받기. 순서:
+//   1) Brand & Visuals 첫 화면 이미지 2장(작음) — 디코딩까지
+//   2) 바로 아래 칸의 영상 — 재생 시작할 만큼 받아질 때까지(최대 VIDEO_WARM_WAIT_MS) 다른 받기를 미룸
+//   3) 두 갤러리의 나머지 앞쪽 이미지들(count장씩)
+// 영상이 덩치 큰 이미지 뒤에서 기다리지 않게 하려는 순서다.
+let ryzeGalleryHeadsStarted = false;
 export const prefetchRyzeGalleryHeads = (count = 4) => {
-  Object.keys(GALLERIES).forEach((slug) => galleryImageSrcs(slug).slice(0, count).forEach((src) => prefetchRyzeImage(src, true)));
+  if (ryzeGalleryHeadsStarted && ryzeWarmVideos.size > 0) return;
+  ryzeGalleryHeadsStarted = true;
+  ryzeWarmBlocked = false;
+  const first = galleryImageSrcs('brand-design').slice(0, 2);
+  Promise.all(first.map((src) => prefetchRyzeImage(src, true)))
+    .then(() => ryzeWarmBlocked ? undefined : Promise.all(galleryMainVideos('brand-design').map((v) => waitVideoCanPlay(getRyzeWarmVideo(v.src, v.poster)))))
+    .then(() => {
+      Object.keys(GALLERIES).forEach((slug) => galleryImageSrcs(slug).slice(0, count).forEach((src) => prefetchRyzeImage(src, true)));
+    });
 };
 // C — 챕터에 들어온 뒤 브라우저가 한가할 때 나머지 이미지를 순서대로 한 장씩 받아 캐시에 둔다(동시에 여러 장을
 // 받아 지금 보고 있는 이미지와 대역폭을 다투지 않도록 직렬). 디코딩은 하지 않아 메모리를 아낀다.
@@ -215,6 +288,9 @@ export function useRyzeGalleryActiveToc(slug: string) {
 
 // 소리 있는 영상(withSound)의 재생 음량(0~1) — 페이드인의 목표값. 배경음악(Showroom 기준 1)과의 균형용.
 const SOUND_VIDEO_VOLUME = 0.4;
+// 페이지 아래쪽 영상의 받기 시작 거리 — 화면 높이의 200%(= 화면 2개) 앞에서 받기 시작한다.
+// 도착했는데 아직 멈춰 있으면 늘리고, 데이터를 아끼고 싶으면 줄인다.
+const VIDEO_NEAR_MARGIN = '200% 0px';
 const IMAGE_W = 3840;
 const VIDEO_W = 1670;
 const isVideo = (file: string) => file.endsWith('.webm') || file.endsWith('.mp4');
@@ -235,8 +311,27 @@ const GalleryVideo: React.FC<{
   // withSound — 소리가 있는 영상. 화면에 보이는 동안만 소리 포함으로 재생하고(그동안 배경음악은
   // 페이드아웃), 화면을 벗어나면 영상을 멈추고 배경음악을 페이드인으로 이어 재생한다.
   withSound?: boolean;
-}> = ({ id, src, aspect, boxShadow, preload = 'auto', fill = false, style, withSound = false }) => {
+  poster?: string;
+}> = ({ id, src, aspect, boxShadow, preload = 'auto', fill = false, style, withSound = false, poster }) => {
   const ref = useRef<HTMLVideoElement>(null);
+  // 미리 받기 — preload="metadata"로 시작한 영상은 화면에 가까워지면(VIDEO_NEAR_MARGIN 안으로 들어오면)
+  // 전체 받기로 바꾼다. 페이지 맨 아래 큰 영상을 처음부터 받지 않으면서도, 도착했을 땐 재생할 만큼 받아져 있게.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || preload === 'auto') return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        el.preload = 'auto';
+        // preload 값만 바꾸면 브라우저가 이미 멈춘 받기를 다시 시작하지 않아서 load()로 다시 시작시킨다.
+        if (el.paused) el.load();
+      },
+      { rootMargin: VIDEO_NEAR_MARGIN },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [preload]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -313,7 +408,44 @@ const GalleryVideo: React.FC<{
       loop
       playsInline
       preload={preload}
+      poster={poster}
       disablePictureInPicture
+    />
+  );
+};
+
+// 메인 컬럼의 소리 없는 영상 — 엘리베이터 화면에서 미리 받아 둔 <video> 요소(getRyzeWarmVideo)를 이 칸에
+// 끼워 넣는다(미리 안 받았으면 여기서 새로 만든다). 재생 규칙은 GalleryVideo의 소리 없는 영상과 같다:
+// 30% 이상 보이면 재생, 벗어나면 일시정지. 칸을 떠나도 요소는 버리지 않아, 다시 들어오면 바로 보인다.
+const GalleryWarmVideo: React.FC<{ id?: string; src: string; poster?: string; aspect: string }> = ({ id, src, poster, aspect }) => {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = box.current;
+    if (!host) return;
+    const el = getRyzeWarmVideo(src, poster);
+    el.className = 'block w-full h-full object-cover select-none';
+    host.appendChild(el);
+    let started = false;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
+          if (!started) { el.currentTime = 0; started = true; }
+          el.play().catch(() => {});
+        } else if (!el.paused) {
+          el.pause();
+        }
+      },
+      { threshold: [0, 0.3] },
+    );
+    io.observe(host);
+    return () => { io.disconnect(); el.pause(); el.remove(); };
+  }, [src, poster]);
+  return (
+    <div
+      id={id}
+      ref={box}
+      className="w-full"
+      style={{ aspectRatio: aspect, backgroundImage: poster ? `url("${poster}")` : undefined, backgroundSize: 'cover' }}
     />
   );
 };
@@ -332,7 +464,7 @@ export const RyzeWorkGallery: React.FC<{ slug: string }> = ({ slug }) => {
       <div className="flex flex-col" style={{ width: colWidth, boxShadow: shadow }}>
         {gallery.items.map(([file, h], i) =>
           isVideo(file) ? (
-            <GalleryVideo key={file} id={galleryItemId(slug, i + 1)} src={getImageUrl(`${gallery.folder}/${file}`)} aspect={`${VIDEO_W} / ${h}`} />
+            <GalleryWarmVideo key={file} id={galleryItemId(slug, i + 1)} src={getImageUrl(`${gallery.folder}/${file}`)} poster={galleryPosterSrc(slug, file)} aspect={`${VIDEO_W} / ${h}`} />
           ) : (
             <img
               key={file}
@@ -361,7 +493,7 @@ export const RyzeWorkGallery: React.FC<{ slug: string }> = ({ slug }) => {
                     const src = getImageUrl(`${gallery.folder}/${file}`);
                     const place = { gridColumn: col, gridRow: row, boxShadow: shadow };
                     return isVideo(file) ? (
-                      <GalleryVideo key={file} src={src} boxShadow={shadow} preload="metadata" fill style={place} withSound />
+                      <GalleryVideo key={file} src={src} boxShadow={shadow} preload="metadata" fill style={place} withSound poster={galleryPosterSrc(slug, file)} />
                     ) : (
                       <img key={file} src={src} alt="" className="block w-full h-auto select-none" style={place} loading="lazy" decoding="async" draggable={false} />
                     );

@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
-import { RYZE_GALLERY_TOC, RyzeWorkGallery, getRyzeGalleryBg, prefetchRyzeGalleryHeads, getRyzeGalleryRightEdge, hasRyzeGallery, isRyzeGalleryLight, scrollToRyzeGalleryItem, useRyzeGalleryActiveToc } from './RyzeWorkGallery';
+import { RYZE_GALLERY_TOC, RyzeWorkGallery, getRyzeGalleryBg, prefetchRyzeGalleryHeads, getRyzeGalleryRightEdge, hasRyzeGallery, isRyzeGalleryLight, scrollToRyzeGalleryItem, stopRyzeGalleryVideoWarm, useRyzeGalleryActiveToc } from './RyzeWorkGallery';
 import { RYZE_TITLE_FONT_CSS } from './RyzeProjectsSection';
 import { createRyzeWheelGate, getImageUrl, hexToRgba, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, RyzeNextLink, useRyzeDesignMetrics, prefetchRyzeImages } from './shared';
 
@@ -1281,6 +1281,10 @@ const RyzeWorkChapterDetail: React.FC = () => {
   const navigate = useNavigate();
   const idx = Math.max(0, RYZE_WORK_CHAPTERS.findIndex((c) => c.slug === chapter));
   const current = RYZE_WORK_CHAPTERS[idx] ?? RYZE_WORK_CHAPTERS[0];
+  // 엘리베이터 화면에서 미리 받기 시작한 갤러리 영상 중 이 챕터와 상관없는 것은 받기를 멈춘다.
+  useEffect(() => {
+    stopRyzeGalleryVideoWarm(current.slug);
+  }, [current.slug]);
   // Planning 챕터만 밝은 배경(#F9FAFB)을 쓴다 — 다른 챕터와 톤이 다르므로, 텍스트도
   // 기존 RYZE_INK(밝은 색, 어두운 배경 전용)가 아니라 어두운 잉크로 반전해 가독성을 맞춘다.
   const isPlanning = current.slug === 'planning';
