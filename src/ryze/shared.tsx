@@ -304,6 +304,7 @@ export const runWhenRyzeIdle = (cb: () => void, timeout = 3000) => {
 // 카드 그리드(RyzeProjectsSection)가 한가할 때 미리 받고, 페이지(RyzeOverview)가 그린다 — 두 파일이
 // 함께 쓰므로 여기에 둔다.
 export const RYZE_AI_WORKFLOW_IMAGES: { src: string; w: number; h: number }[] = [
+  { src: 'RYZE/ai-workflow/0.webp', w: 3840, h: 2484 },
   { src: 'RYZE/ai-workflow/1.webp', w: 3840, h: 6690 },
   { src: 'RYZE/ai-workflow/2.webp', w: 3840, h: 5540 },
   { src: 'RYZE/ai-workflow/3.webp', w: 3840, h: 5794 },
