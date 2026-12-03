@@ -209,7 +209,7 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
 
     const FADE_IN_MS = 1000;
     const FADE_OUT_MS = 400;
-    const TARGET_VOLUME = 0.7;
+    const TARGET_VOLUME = 0.88; // 0.7 → 0.88 (+2dB)
     // 문이 열리기 시작하는 시점(RYZE_WORK_INTRO_HOLD_MS 이후 문 상승+정지 구간이 끝나는 때)에
     // 맞춰 이동음이 딱 끊기도록 한다.
     const doorOpenAtMs = RYZE_WORK_INTRO_HOLD_MS + (RYZE_WORK_INTRO_RISE_DURATION + RYZE_WORK_INTRO_DOOR_HOLD_S) * 1000;
@@ -242,9 +242,26 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
   useEffect(() => {
     const doorOpenAtMs = RYZE_WORK_INTRO_HOLD_MS + (RYZE_WORK_INTRO_RISE_DURATION + RYZE_WORK_INTRO_DOOR_HOLD_S) * 1000;
     const t = window.setTimeout(() => {
+      // 음량 0.9 → 1.134(+2dB). audio.volume은 1이 최대라 1로 두고, 넘치는 1.134배는 Web Audio
+      // 증폭으로 채운다(원본 피크 -14.9dB라 소리가 깨지지 않는다). AudioContext가 실제로 깨어난
+      // 뒤에만 연결한다 — 멈춘 상태에서 연결하면 무음이 되므로, 못 깨우면 볼륨 1(+0.9dB)로만 재생된다.
+      const DOOR_OPEN_BOOST = 1.134;
       const doorOpenSfx = takeRyzeIntroSound('RYZE/elevator-door-open.mp3');
-      doorOpenSfx.volume = 0.9;
+      doorOpenSfx.volume = 1;
       doorOpenSfx.play().catch(() => {});
+      try {
+        const AudioContextCtor = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx: AudioContext = new AudioContextCtor();
+        ctx.resume().then(() => {
+          if (ctx.state !== 'running') return;
+          const gain = ctx.createGain();
+          gain.gain.value = DOOR_OPEN_BOOST;
+          ctx.createMediaElementSource(doorOpenSfx).connect(gain).connect(ctx.destination);
+          doorOpenSfx.addEventListener('ended', () => ctx.close().catch(() => {}), { once: true });
+        }).catch(() => {});
+      } catch {
+        // Web Audio를 쓸 수 없으면 볼륨 1로만 재생한다.
+      }
     }, doorOpenAtMs);
     return () => window.clearTimeout(t);
   }, []);
@@ -259,7 +276,7 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
     // "듣고 있어" 재생 시점 — 문이 다 열리고 나서가 아니라, 거의 다 열려갈 때쯤(95% 지점) 재생한다.
     const listenAtMs = doorOpenAtMs + RYZE_WORK_INTRO_DOOR_OPEN_DURATION * 1000 * 0.9;
 
-    const RING_TARGET_VOLUME = 0.19;
+    const RING_TARGET_VOLUME = 0.24; // 0.19 → 0.24 (+2dB)
     const RING_FADE_IN_MS = 1800;
     let ring: HTMLAudioElement | null = null;
     let ringFadeTimer: number | undefined;
@@ -286,7 +303,7 @@ export const RyzeWorkIntroOverlay: React.FC<{ phase: 'rolling' | 'exiting' }> = 
 
     const listenTimer = window.setTimeout(() => {
       const listen = takeRyzeIntroSound('RYZE/im-listening.mp3');
-      const LISTEN_VOLUME = 0.15;
+      const LISTEN_VOLUME = 0.19; // 0.15 → 0.19 (+2dB)
       const FADE_OUT_S = 0.4;
       listen.volume = LISTEN_VOLUME;
       listen.addEventListener('timeupdate', () => {
