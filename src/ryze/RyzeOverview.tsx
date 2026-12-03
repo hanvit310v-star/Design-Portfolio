@@ -384,7 +384,7 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
                     이 작은 크기에서는 획이 너무 가늘어 가독성이 떨어져서, 같은 세리프 계열이지만
                     더 단단한 Playfair Display(Bold)로 바꿨다. */}
                 <span
-                  className="shrink-0 text-xs sm:text-sm md:text-base tracking-[0.15em] transition-opacity duration-700"
+                  className="shrink-0 text-lg sm:text-2xl md:text-[32px] tracking-[0.15em] transition-opacity duration-700"
                   style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, opacity: isActive ? 1 : 0.35 }}
                 >
                   {String(i + 1).padStart(2, '0')}
