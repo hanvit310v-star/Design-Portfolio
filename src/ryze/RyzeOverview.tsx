@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 import { getRyzeGalleryBg } from './RyzeWorkGallery';
@@ -314,6 +314,8 @@ const RYZE_NEXT_CARD_KICKER = ['A Brief Walkthrough', 'The Craft', 'The Method',
 // 거기(62% / 1400px)보다 여백이 적도록 넓게 잡았다. 숫자를 키우면 여백이 줄고 줄이면 늘어난다.
 const RYZE_AI_WORKFLOW_WIDTH_PCT = 70;
 const RYZE_AI_WORKFLOW_MAX_PX = 1600;
+// 이미지 열 오른쪽 끝(뷰포트 px) — 스크롤 위치 표시를 그 바로 옆에 붙일 때 쓴다(RyzeWorkGallery의 getRyzeGalleryRightEdge와 같은 계산).
+const getRyzeAiWorkflowRightEdge = (vw: number) => vw / 2 + Math.min((vw * RYZE_AI_WORKFLOW_WIDTH_PCT) / 100, RYZE_AI_WORKFLOW_MAX_PX) / 2;
 // 이미지 열 바깥쪽 글로우 — Brand & Visuals 갤러리의 검정 그림자(RyzeWorkGallery.tsx의 shadow)와
 // 같은 규격(번지는 10px + 가장자리 3px 2겹)에서 색만 흰색으로 바꿨다. 투명도(0.2/0.25)를 올리면 더 밝아진다.
 const RYZE_AI_WORKFLOW_GLOW = '0 0 10px 0 rgba(255,255,255,0.2), 0 0 3px 0 rgba(255,255,255,0.25)';
@@ -435,7 +437,8 @@ export const RyzeProjectDetail: React.FC = () => {
   const copy = RYZE_CARD_COPY[idx];
   const portraitImage = RYZE_CARD_IMAGES[idx];
   // Overview 인트로(흰색 3분할)가 쓸 스케일/캔버스 높이.
-  const { scale: overviewScale, canvasH: overviewCanvasH } = useRyzeDesignMetrics(idx === 0);
+  // idx 2(AI Workflow)도 스크롤 위치 표시를 2560 캔버스 기준으로 그리느라 스케일 값이 필요하다.
+  const { scale: overviewScale, canvasH: overviewCanvasH } = useRyzeDesignMetrics(idx === 0 || idx === 2);
 
   if (idx === 0) {
     return (
@@ -499,6 +502,15 @@ export const RyzeProjectDetail: React.FC = () => {
             />
           ))}
         </div>
+        {/* 스크롤 위치 표시 — Brand & Visuals 갤러리와 같은 컴포넌트·규칙: 2560 캔버스 안에 고정하고,
+            이미지 열 오른쪽 끝 + 24px(뷰포트 px)를 캔버스 좌표로 환산해 붙인다. 썸은 밝은색(RYZE_INK). */}
+        <RyzeDesignScaleLayer enabled scale={overviewScale} canvasH={overviewCanvasH} fixed>
+          <RyzeScrollProgress
+            color={RYZE_INK}
+            thumbColor={RYZE_INK}
+            style={{ left: (getRyzeAiWorkflowRightEdge(document.documentElement.clientWidth) + 24) / overviewScale }}
+          />
+        </RyzeDesignScaleLayer>
         <RyzeNextLink
           kicker={`Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}`}
           label={RYZE_CARD_COPY[idx + 1].title}
