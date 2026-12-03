@@ -475,8 +475,8 @@ export const RyzeProjectDetail: React.FC = () => {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.4 }}
-        // 첫 장 위 여백 — Brand & Visuals 갤러리(RyzeWorkGallery.tsx)와 같은 pt-24 md:pt-28
-        className="min-h-screen pt-24 md:pt-28"
+        // 첫 장 위·마지막 장 아래 여백 — Brand & Visuals 갤러리(RyzeWorkGallery.tsx)와 같은 pt-24 md:pt-28 pb-32
+        className="min-h-screen pt-24 md:pt-28 pb-32"
         style={{ backgroundColor: getRyzeGalleryBg('brand-design') ?? RYZE_BG, color: RYZE_INK }}
       >
         {/* 이미지 위에 떠 있는 뒤로가기 — mix-blend-difference라 밝은/어두운 배경 어디서나 보인다. */}

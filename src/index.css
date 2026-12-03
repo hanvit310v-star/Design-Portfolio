@@ -89,6 +89,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* 텍스트 캐럿(깜빡이는 세로선) 숨김 — 이 사이트엔 입력칸이 없어 캐럿이 보일 일이 없는데,
+   브라우저의 캐럿 브라우징(Chrome F7 등)이 켜져 있으면 이미지·스크롤 표시·본문 어디를 클릭해도
+   그 자리에 캐럿이 찍혀 깜빡인다. 페이지 전체의 캐럿 색을 투명하게 하고, 실제 입력 요소에서만
+   원래대로(auto) 되돌린다 — 나중에 입력칸을 추가해도 그곳의 캐럿은 정상으로 보인다. */
+* {
+  caret-color: transparent;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable='false']) {
+  caret-color: auto;
+}
+
 /* 네이티브 스크롤바를 숨긴다 — Planning 등 세로 스크롤 화면은 자체 진행률 표시(TOC, 스크롤
    진행 트랙)로 이미 위치를 안내하므로, OS/브라우저가 그리는 기본 스크롤바가 화면 오른쪽
    끝에 따로 보이면 디자인과 어긋나 보인다. overflow-y는 그대로 둬 스크롤 자체는 동작한다 —
