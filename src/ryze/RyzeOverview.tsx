@@ -496,7 +496,7 @@ export const RyzeProjectDetail: React.FC = () => {
       {/* Next — 03 → 04, 마지막(04)은 카드 그리드(아카이브 메인)로 돌아간다. */}
       <RyzeNextLink
         kicker={idx + 1 < RYZE_GRID_COUNT ? `Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}` : 'End of Archive'}
-        label={idx + 1 < RYZE_GRID_COUNT ? RYZE_CARD_COPY[idx + 1].title : 'Back to Archive'}
+        label={idx + 1 < RYZE_GRID_COUNT ? RYZE_CARD_COPY[idx + 1].title : 'Back to RYZE'}
         onClick={() => navigate(idx + 1 < RYZE_GRID_COUNT ? `/projects/${idx + 2}` : '/project-new')}
       />
     </motion.div>
