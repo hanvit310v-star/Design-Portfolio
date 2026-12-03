@@ -4,7 +4,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { useNavigate } from 'react-router-dom';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle } from './shared';
+import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle } from './shared';
 import { RyzeLogoSVG } from './RyzeHero';
 
 // ── 도어 리빌 트랜지션 (레퍼런스 123.mp4 프레임 단위 실측 재현) ──
@@ -66,6 +66,10 @@ export const RYZE_CARD_IMAGES = ['RYZE/card1.webp', 'RYZE/card2.webp', 'RYZE/car
 // 들어오는 동안 사진이 비어 있다가 갑자기 나타난다. 앱이 뜬 뒤 한가할 때 미리 받아 디코딩해 둔다
 // (모두 합쳐 약 0.8MB). 같은 파일을 받는 시점만 앞당기는 것이라 전송량은 같다.
 runWhenRyzeIdle(() => prefetchRyzeImages([...RYZE_CARD_IMAGES, 'RYZE/bg-symbol.webp'].map(getImageUrl), RYZE_CARD_IMAGES.length + 1));
+// AI Workflow Deep-dive 카드 이미지도 같은 이유로 미리 받는다 — 페이지에 들어선 뒤에야 받기 시작하면
+// 첫 방문에서 화면이 한동안 비어 있었다. 첫 장(화면에 바로 보이는 부분, 약 0.4MB)만 디코딩까지 끝내 두고,
+// 나머지는 한가할 때 한 장씩 차례로 받는다.
+runWhenRyzeIdle(() => prefetchRyzeImages(RYZE_AI_WORKFLOW_IMAGES.map((im) => getImageUrl(im.src)), 1));
 // 레퍼런스 사진처럼 카드 좌하단에 얹는 더미 텍스트 — 제품명/설명
 export const RYZE_CARD_COPY: { title: string; desc: string }[] = [
   { title: 'Overview', desc: 'Before the work reveals itself in detail, a brief overview — the purpose, the scope, the essentials' },

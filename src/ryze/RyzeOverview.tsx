@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 import { getRyzeGalleryBg } from './RyzeWorkGallery';
@@ -309,8 +309,7 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
 // Next 링크 안내줄에 쓰는 카드별 부제 — 그리드 카드 라벨("No 0N — …")의 뒷부분과 같은 문구.
 const RYZE_NEXT_CARD_KICKER = ['A Brief Walkthrough', 'The Craft', 'The Method', 'The Reflection'];
 
-// AI Workflow Deep-dive(/projects/3) 이미지 — 위에서 아래 순서. public/ 기준 경로.
-const RYZE_AI_WORKFLOW_IMAGES = [1, 2, 3, 4, 5].map((n) => `RYZE/ai-workflow/${n}.webp`);
+// AI Workflow Deep-dive(/projects/3) 이미지 목록(경로+크기)은 shared.tsx의 RYZE_AI_WORKFLOW_IMAGES.
 // 이미지 열 폭 = min(화면의 widthPct%, maxPx) 가운데 정렬 — Brand & Visuals 갤러리와 같은 규칙인데
 // 거기(62% / 1400px)보다 여백이 적도록 넓게 잡았다. 숫자를 키우면 여백이 줄고 줄이면 늘어난다.
 const RYZE_AI_WORKFLOW_WIDTH_PCT = 80;
@@ -482,14 +481,19 @@ export const RyzeProjectDetail: React.FC = () => {
         </div>
         {/* 양옆은 Brand & Visuals와 같은 어두운 대지색, 가운데에 이미지 열 */}
         <div className="mx-auto" style={{ width: `min(${RYZE_AI_WORKFLOW_WIDTH_PCT}%, ${RYZE_AI_WORKFLOW_MAX_PX}px)`, boxShadow: RYZE_AI_WORKFLOW_GLOW }}>
-          {RYZE_AI_WORKFLOW_IMAGES.map((src, i) => (
+          {RYZE_AI_WORKFLOW_IMAGES.map(({ src, w, h }, i) => (
             <img
               key={src}
               src={getImageUrl(src)}
               alt={`AI Workflow ${i + 1}`}
+              // width/height — 받기 전에도 비율대로 자리를 잡아 둔다(CSS가 w-full h-auto라 실제 크기는 화면 폭 기준).
+              width={w}
+              height={h}
               className="block w-full h-auto select-none"
+              // 첫 장은 들어오자마자 보이는 부분이라 최우선으로 받고(fetchPriority) 같은 프레임에 그린다(sync).
               loading={i === 0 ? 'eager' : 'lazy'}
-              decoding="async"
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              decoding={i === 0 ? 'sync' : 'async'}
               draggable={false}
             />
           ))}

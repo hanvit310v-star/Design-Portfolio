@@ -298,6 +298,19 @@ export const runWhenRyzeIdle = (cb: () => void, timeout = 3000) => {
   else window.addEventListener('load', kick, { once: true });
 };
 
+// AI Workflow Deep-dive(/projects/3) 이미지 — 위에서 아래 순서, public/ 기준 경로와 원본 픽셀 크기.
+// 크기(w/h)는 <img width/height>로 넘겨 이미지가 받아지기 전에도 자리를 미리 잡게 한다(아래 이미지가
+// 늦게 뜨며 화면이 밀리는 것 방지). 이미지를 바꾸면 크기도 함께 고친다(macOS: sips -g pixelWidth -g pixelHeight).
+// 카드 그리드(RyzeProjectsSection)가 한가할 때 미리 받고, 페이지(RyzeOverview)가 그린다 — 두 파일이
+// 함께 쓰므로 여기에 둔다.
+export const RYZE_AI_WORKFLOW_IMAGES: { src: string; w: number; h: number }[] = [
+  { src: 'RYZE/ai-workflow/1.webp', w: 3840, h: 6690 },
+  { src: 'RYZE/ai-workflow/2.webp', w: 3840, h: 5540 },
+  { src: 'RYZE/ai-workflow/3.webp', w: 3840, h: 5794 },
+  { src: 'RYZE/ai-workflow/4.webp', w: 3840, h: 5130 },
+  { src: 'RYZE/ai-workflow/5.webp', w: 3840, h: 6950 },
+];
+
 // 이미지 미리 받기 공용 도구 — 받는 중인 이미지 객체를 붙잡아 두고(GC로 요청이 끊기는 걸 방지) 이미
 // 요청한 주소는 다시 요청하지 않는다. decode=true면 디코딩까지 끝내 화면에 놓이는 순간 바로 그려진다.
 const ryzePrefetchedImages = new Map<string, HTMLImageElement>();
