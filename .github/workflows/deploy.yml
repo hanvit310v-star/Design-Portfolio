@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false # 빌드 중 저장소 쓰기 토큰을 디스크에 남기지 않는다
       - uses: actions/setup-node@v4
