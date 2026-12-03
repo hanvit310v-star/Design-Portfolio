@@ -157,6 +157,7 @@ export const PROJECTS: Project[] = [
       { id: 'project-background', title: 'Background', image: '29CM/2-1-project background.webp' },
       { id: 'project-background-2', title: 'Project Background 2', image: '29CM/2-project background.webp', hideFromToc: true },
       { id: 'research', title: 'Research', image: '29CM/3-research.webp' },
+      { id: 'research-2', title: 'Research 2', image: '29CM/3-1-research.webp', hideFromToc: true },
       { id: 'home', title: 'Home', parentTitle: 'UI Design', image: '29CM/4-home.webp' },
       { id: 'category', title: 'Category', parentTitle: 'UI Design', image: '29CM/5-category.webp' },
       { id: 'search-bar', title: 'Search Bar', parentTitle: 'UI Design', image: '29CM/6-search bar.webp' },
