@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { RYZE_GALLERY_TOC, RyzeWorkGallery, getRyzeGalleryBg, prefetchRyzeGalleryHeads, getRyzeGalleryRightEdge, hasRyzeGallery, isRyzeGalleryLight, scrollToRyzeGalleryItem, useRyzeGalleryActiveToc } from './RyzeWorkGallery';
 import { RYZE_TITLE_FONT_CSS } from './RyzeProjectsSection';
-import { createRyzeWheelGate, getImageUrl, hexToRgba, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, RyzeNextLink, useRyzeDesignMetrics, useRyzeReachedEnd, prefetchRyzeImages } from './shared';
+import { createRyzeWheelGate, getImageUrl, hexToRgba, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, RyzeNextLink, useRyzeDesignMetrics, prefetchRyzeImages } from './shared';
 
 const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
   { slug: 'planning', title: 'Planning' },
@@ -1323,8 +1323,6 @@ const RyzeWorkChapterDetail: React.FC = () => {
     return () => document.documentElement.classList.remove('ryze-planning-snap');
   }, [isPlanning]);
   const activeSection = useRyzeActiveSection(sectionCount, designScale);
-  // 페이지 맨 끝(마지막 화면)에 도달했을 때만 우하단 Next 링크를 띄운다.
-  const reachedEnd = useRyzeReachedEnd();
   const nextChapter = RYZE_WORK_CHAPTER_NEXT[current.slug];
   // Planning의 앞 5개 화면(0~4)은 전부 목차상 "문제 정의" 한 항목에 속하고, 6~7번째 화면
   // (5,6)은 "페르소나 & 저니맵", 8번째 화면(7)은 "비즈니스 모델", 9번째 화면(8)은
@@ -1427,23 +1425,6 @@ const RyzeWorkChapterDetail: React.FC = () => {
       >
         <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Work
       </motion.button>
-      {/* Next — 좌하단 Back to Work와 대칭인 우하단. 챕터를 끝까지 봤을 때만 나타난다.
-          글자색은 Back to Work와 같은 규칙(Planning은 밝은 화면이라 어두운 잉크, 갤러리는 ink). */}
-      {nextChapter && (
-        <RyzeNextLink
-          key={current.slug}
-          kicker={nextChapter.kicker}
-          label={nextChapter.label}
-          onClick={() => { window.scrollTo({ top: 0 }); navigate(nextChapter.to); }}
-          color={isPlanning ? '#0A0A0A' : ink}
-          visible={reachedEnd}
-          className="fixed z-20 bottom-6 md:bottom-10"
-          // 우하단엔 사이트 공용 "맨 위로" 원형 버튼(App.tsx ScrollToTopButton: 오른쪽 32px + 폭 48px)이
-          // 떠 있어 겹치지 않도록 그 왼쪽(실제 화면 기준 104px)에 둔다. 이 레이어는 2560 캔버스로
-          // 스케일되므로 실제 px를 designScale로 나눠 캔버스 좌표로 넘긴다.
-          style={{ right: designScale ? 104 / designScale : 104 }}
-        />
-      )}
       {/* 우측 목차(TOC) — 마찬가지로 fixed 하나만 두고, 지금 보고 있는 화면(activeSection)에 맞춰
           활성 항목의 점·굵기만 바뀌는 스크롤스파이로 동작한다. Planning 페이지에 처음 들어올 때
           항목들이 한 덩어리로 같이 뜨지 않고, 위에서부터 하나씩 순서대로 "착착착" 나타나도록
@@ -1520,6 +1501,16 @@ const RyzeWorkChapterDetail: React.FC = () => {
         })}
       </motion.div>
       </RyzeDesignScaleLayer>
+      {/* Next — (스케일 레이어 밖: fixed가 캔버스 배율에 끌려가지 않게) 우하단 "맨 위로" 버튼 위에 상시 떠 있는 알약 버튼. 뒤 화면 밝기에 따라 색이
+          실시간으로 반전된다(shared.tsx RyzeNextLink). 목적지·문구는 RYZE_WORK_CHAPTER_NEXT 표. */}
+      {nextChapter && (
+        <RyzeNextLink
+          key={current.slug}
+          kicker={nextChapter.kicker}
+          label={nextChapter.label}
+          onClick={() => { window.scrollTo({ top: 0 }); navigate(nextChapter.to); }}
+        />
+      )}
       {/* 우상단 BGM 토글 — 위 RyzeDesignScaleLayer(fixed) 밖에 둬서 캔버스 스케일에 영향받지
           않는 실제 뷰포트 네이티브 픽셀로 고정한다. PLANNING 라벨/TOC는 2560 캔버스 기준으로
           함께 스케일되는 게 의도된 동작이지만, 이 토글은 메인 홈(RyzeProjectsSection)의 BGM
@@ -1686,7 +1677,10 @@ const RyzeWorkChapterDetail: React.FC = () => {
             title="상징적 소비"
             paragraphs={[
               "이처럼 '되고 싶은 위치'와 '현재의 위치' 사이에 격차가 존재할 때, 소비자행동학은 흥미로운 지점을 관찰해왔습니다. 그 간극을 종종 상징적 소비를 통해 해소한다는 점이 보고되며 — 이를 보상소비(compensatory consumption)라 부릅니다. 특히 권위(authority)는 이 격차가 가장 빈번히 발생하는 영역 중 하나로 꼽히며, 지위를 표현하는 상징적 소비가 그 해소 수단이 됩니다.",
-              '실제로 최근 패션 소비 시장에서도 이와 공명하는 변화가 관측됩니다. 절제된 미니멀리즘(quiet luxury) 이후, 맥시멀리스트 액세서리에 대한 관심은 2025년 4분기에만 100% 이상 급증했습니다(Trend Suite, 2025). 업계는 이 변화를 "침묵하는 옷차림은 더 이상 세련되지 않다"는 방향으로의 전환으로 해석합니다. 이전의 소비자행동학 이론에 비추어 보면, 이는 존재감과 지위를 스스로 표현하려는 상징적 소비 심리가 시장 데이터로 나타난 사례로 읽을 수 있습니다.',
+              '실제로 최근 패션 소비 시장에서도 이와 공명하는 변화가 관측됩니다. 절제된 미니멀리즘(quiet luxury) 이후, 맥시멀리스트 액세서리에 대한 관심은 2025년 4분기에만 100% 이상 급증했습니다. 업계는 이 변화를 "침묵하는 옷차림은 더 이상 세련되지 않다"는 방향으로의 전환으로 해석합니다. 이전의 소비자행동학 이론에 비추어 보면, 이는 존재감과 지위를 스스로 표현하려는 상징적 소비 심리가 시장 데이터로 나타난 사례로 읽을 수 있습니다.',
+            ]}
+            sources={[
+              'EntertainLens, "The End of Quiet Luxury and the Rise of Maximalism"',
             ]}
           />
         </RyzePlanningScreen>

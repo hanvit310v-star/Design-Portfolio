@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 
@@ -162,7 +162,7 @@ const RevealLines: React.FC<{
   );
 };
 
-const RyzeOverviewIntro: React.FC<{ onBack: () => void; onNext: () => void; designScale: number; designCanvasH: number }> = ({ onBack, onNext, designScale, designCanvasH }) => {
+const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({ onBack, designScale, designCanvasH }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
   // 본문 문단별로 "화면에 몇 줄로 접혔는지"를 기록해 두는 곳 — 다음 요소(다음 문단, 날짜)가
@@ -213,18 +213,6 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; onNext: () => void; desi
         >
           <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Main
         </motion.button>
-        {/* Next — 좌하단 Back to Main과 대칭(오른쪽 48px/아래 40px). Overview를 다 읽은 뒤 다음 카드
-            (No 02 Work)로 곧장 이어지게 한다. 본문 글줄이 다 나타난 뒤(1.4초 후)에 등장. */}
-        <RyzeNextLink
-          kicker="Next — No 02 The Craft"
-          label="Work"
-          onClick={onNext}
-          color="#0A0A0A"
-          visible={revealed}
-          delay={1.4}
-          className="absolute z-10"
-          style={{ bottom: 40, right: 48 }}
-        />
         {RYZE_OVERVIEW_INTRO_PAGES.map((page, i) => {
           // 패널은 i번째마다 0.12초씩 늦게 올라오고, 글줄은 패널이 어느 정도 올라온 뒤(0.45초 후)
           // 같은 순서로 이어서 나타난다. 숫자를 바꾸면 속도/간격을 조절할 수 있다.
@@ -449,7 +437,11 @@ export const RyzeProjectDetail: React.FC = () => {
         className="min-h-screen"
         style={{ backgroundColor: RYZE_BG, color: RYZE_INK }}
       >
-        <RyzeOverviewIntro onBack={() => navigate('/project-new')} onNext={() => runWorkIntro(() => navigate('/projects/2'))} designScale={overviewScale} designCanvasH={overviewCanvasH} />
+        <RyzeOverviewIntro onBack={() => navigate('/project-new')} designScale={overviewScale} designCanvasH={overviewCanvasH} />
+        {/* Next — 우하단 알약 버튼(색 반전 규칙은 shared.tsx RyzeNextLink). Overview엔 맨 위로
+            버튼이 없어 그 버튼 자리(아래 32px)에 둔다. 스케일 캔버스 밖에 둬야 fixed가 화면 기준으로
+            고정된다. 본문 글줄이 나타난 뒤(1.4초 후) 등장. */}
+        <RyzeNextLink kicker="Next — No 02 The Craft" label="Work" onClick={() => runWorkIntro(() => navigate('/projects/2'))} delay={1.4} bottom={RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN} />
       </motion.div>
     );
   }
@@ -506,9 +498,6 @@ export const RyzeProjectDetail: React.FC = () => {
         kicker={idx + 1 < RYZE_GRID_COUNT ? `Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}` : 'End of Archive'}
         label={idx + 1 < RYZE_GRID_COUNT ? RYZE_CARD_COPY[idx + 1].title : 'Back to Archive'}
         onClick={() => navigate(idx + 1 < RYZE_GRID_COUNT ? `/projects/${idx + 2}` : '/project-new')}
-        color={RYZE_INK}
-        delay={0.5}
-        className="fixed z-20 bottom-6 right-6 md:bottom-10 md:right-12"
       />
     </motion.div>
   );

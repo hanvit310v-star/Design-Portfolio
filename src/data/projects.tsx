@@ -95,7 +95,7 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: 4,
-    title: 'RYZE - AI Design Project',
+    title: 'RYZE - AI Project',
     category: 'Coming Soon',
     image: '',
     thumbnail: 'RYZE/logo-silver-flat.webp',

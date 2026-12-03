@@ -856,39 +856,209 @@ export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onD
   );
 };
 
-// "다음으로" 링크 — 각 페이지 끝에서 다음 순서(01 Overview → 02 Work → 챕터들 → 03 → 04)로
-// 바로 이어지게 한다. 화면 좌하단의 "Back to …" 버튼과 짝을 이루도록 우하단에 같은 글자 규칙
-// (Satoshi, 대문자, text-sm, tracking-widest, 반투명 → 호버 시 불투명)으로 놓고, 위에 카드
-// 라벨("No 02 — The Craft")과 같은 톤의 작은 안내줄(kicker)을 한 줄 더 얹었다.
-// 위치(fixed/absolute, bottom/right)는 쓰는 곳에서 className/style로 정한다.
-// visible=false면 아래로 살짝 내려가며 사라지고 클릭도 막힌다(페이지 끝에 도달했을 때만 보이게).
+// ── 버튼 뒤 화면 밝기 실시간 감지 ──────────────────────────────────────────────
+// 음악 토글은 화면(섹션)별로 "이 모서리가 어두운지"를 표로 적어두고 반전했지만, Next 버튼은
+// 사진 갤러리·캐러셀처럼 스크롤할 때마다 뒤 배경이 계속 바뀌는 자리에 상시 떠 있어 표로는 맞출
+// 수 없다. 그래서 버튼 중심 바로 뒤에 실제로 그려진 것(이미지/영상의 픽셀, 또는 배경색)을
+// 직접 읽어 밝기(0=검정 ~ 1=흰색)를 계산한다.
+const RYZE_PROBE_CLASS = 'ryze-backdrop-probing';
+let ryzeProbeStyleInjected = false;
+const ensureRyzeProbeStyle = () => {
+  if (ryzeProbeStyleInjected) return;
+  ryzeProbeStyleInjected = true;
+  // elementsFromPoint는 pointer-events:none 요소(배경 사진 대부분)를 건너뛰므로, 측정하는
+  // 그 순간에만 모든 요소를 잡히게 만든다.
+  const el = document.createElement('style');
+  el.textContent = `html.${RYZE_PROBE_CLASS} * { pointer-events: auto !important; }`;
+  document.head.appendChild(el);
+};
+
+const parseRgba = (c: string): [number, number, number, number] | null => {
+  const m = c.match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+};
+const lumaOf = (r: number, g: number, b: number) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+// 이미지마다 작게 줄인 캔버스를 한 번만 만들어 재사용한다(매번 원본을 그리면 무겁다).
+const ryzeSampleCanvases = new WeakMap<HTMLImageElement, { ctx: CanvasRenderingContext2D; w: number; h: number } | null>();
+const sampleMediaLuma = (el: HTMLImageElement | HTMLVideoElement, x: number, y: number): number | null => {
+  const isVideo = el instanceof HTMLVideoElement;
+  const nw = isVideo ? el.videoWidth : (el as HTMLImageElement).naturalWidth;
+  const nh = isVideo ? el.videoHeight : (el as HTMLImageElement).naturalHeight;
+  if (!nw || !nh) return null;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  // object-fit(cover/contain/fill)을 반영해 화면 좌표 → 원본 이미지 좌표로 바꾼다(가운데 정렬 가정).
+  const fit = getComputedStyle(el).objectFit;
+  let sx: number, sy: number;
+  if (fit === 'cover' || fit === 'contain') {
+    const k = fit === 'cover' ? Math.max(rect.width / nw, rect.height / nh) : Math.min(rect.width / nw, rect.height / nh);
+    sx = (x - rect.left - (rect.width - nw * k) / 2) / k;
+    sy = (y - rect.top - (rect.height - nh * k) / 2) / k;
+  } else {
+    sx = ((x - rect.left) / rect.width) * nw;
+    sy = ((y - rect.top) / rect.height) * nh;
+  }
+  if (sx < 0 || sy < 0 || sx >= nw || sy >= nh) return null;
+  try {
+    let ctx: CanvasRenderingContext2D | null;
+    let cw: number, ch: number;
+    if (isVideo) {
+      // 영상은 프레임이 계속 바뀌므로 캐시 없이 지금 프레임의 작은 사본을 그린다.
+      cw = 64; ch = Math.max(1, Math.round((64 * nh) / nw));
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx?.drawImage(el, 0, 0, cw, ch);
+    } else {
+      let cached = ryzeSampleCanvases.get(el as HTMLImageElement);
+      if (cached === undefined) {
+        const w = 128, h = Math.max(1, Math.round((128 * nh) / nw));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        if (cx) cx.drawImage(el, 0, 0, w, h);
+        cached = cx ? { ctx: cx, w, h } : null;
+        ryzeSampleCanvases.set(el as HTMLImageElement, cached);
+      }
+      if (!cached) return null;
+      ctx = cached.ctx; cw = cached.w; ch = cached.h;
+    }
+    if (!ctx) return null;
+    // 버튼 크기 정도의 주변(원본 기준 ±3%)을 평균 내 한 점의 잡티에 흔들리지 않게 한다.
+    const px = Math.floor((sx / nw) * cw), py = Math.floor((sy / nh) * ch);
+    const r = Math.max(1, Math.round(cw * 0.03));
+    const x0 = Math.max(0, px - r), y0 = Math.max(0, py - r);
+    const d = ctx.getImageData(x0, y0, Math.min(cw - x0, r * 2), Math.min(ch - y0, r * 2)).data;
+    let sum = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { sum += lumaOf(d[i], d[i + 1], d[i + 2]); n++; }
+    return n ? sum / n : null;
+  } catch {
+    return null; // 다른 출처 이미지 등으로 픽셀을 읽을 수 없는 경우
+  }
+};
+
+// (x, y) 지점 뒤에 보이는 화면의 밝기. 위에서부터 내려가며 반투명 배경색은 섞고, 불투명한
+// 배경색이나 이미지/영상을 만나면 멈춘다. ignore 요소(버튼 자신)와 그 안쪽은 건너뛴다.
+const measureRyzeBackdropLuma = (x: number, y: number, ignore: HTMLElement | null): number => {
+  ensureRyzeProbeStyle();
+  const root = document.documentElement;
+  root.classList.add(RYZE_PROBE_CLASS);
+  let stack: Element[] = [];
+  try { stack = document.elementsFromPoint(x, y); } finally { root.classList.remove(RYZE_PROBE_CLASS); }
+  let acc = 0, remaining = 1; // 위 레이어부터 누적한 밝기와 아직 비쳐 보이는 비율
+  for (const el of stack) {
+    if (ignore && (el === ignore || ignore.contains(el))) continue;
+    if ((el as HTMLElement).closest?.('[data-ryze-probe-ignore]')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+    if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement) {
+      const l = sampleMediaLuma(el, x, y);
+      if (l !== null) return acc + remaining * l;
+      continue;
+    }
+    const bg = parseRgba(cs.backgroundColor);
+    if (bg && bg[3] > 0) {
+      const l = lumaOf(bg[0], bg[1], bg[2]);
+      acc += remaining * bg[3] * l;
+      remaining *= 1 - bg[3];
+      if (remaining < 0.05) return acc;
+    }
+  }
+  return acc + remaining * 0.04; // 끝까지 아무것도 없으면 사이트 기본 배경(#0A0A0A)
+};
+
+// ref 요소 뒤 화면이 어두운지 실시간으로 추적한다 — 스크롤/리사이즈 때, 그리고 캐러셀·영상처럼
+// 스크롤 없이도 바뀌는 화면을 위해 0.4초마다 다시 잰다. 경계값 근처에서 깜빡이지 않도록
+// 어두움→밝음은 0.58 이상, 밝음→어두움은 0.42 이하일 때만 바꾼다(히스테리시스).
+export function useRyzeBackdropIsDark(ref: React.RefObject<HTMLElement | null>, initial = true) {
+  const [isDark, setIsDark] = useState(initial);
+  const isDarkRef = useRef(initial);
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const luma = measureRyzeBackdropLuma(r.left + r.width / 2, r.top + r.height / 2, el);
+      const next = isDarkRef.current ? luma < 0.58 : luma < 0.42;
+      if (next !== isDarkRef.current) {
+        isDarkRef.current = next;
+        setIsDark(next);
+      }
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // 이미지가 늦게 로드되며 뒤 화면이 바뀌는 경우도 잡는다.
+    window.addEventListener('load', schedule, true);
+    const timer = window.setInterval(schedule, 400);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('load', schedule, true);
+      window.clearInterval(timer);
+    };
+  }, [ref]);
+  return isDark;
+}
+
+// "다음으로" 버튼 — 01 Overview → 02 Work → 챕터들 → 03 → 04로 이어지게 하는 상시 버튼.
+// 위치: 사이트 공용 "맨 위로" 원형 버튼(App.tsx ScrollToTopButton: right 32px, bottom 32px,
+// 48×48) 바로 위에, 오른쪽 끝을 그 버튼과 맞춰 둔다(bottom 32 + 48 + 간격 12 = 92px).
+// 형태: 음악 토글과 같은 꽉 찬 알약 — 뒤 화면이 어두우면 밝은 알약(#F9FAFB)+검정 글자,
+// 밝으면 검정 알약(#0A0A0A)+밝은 글자로 실시간 반전한다(useRyzeBackdropIsDark).
+// 글자: 위 작은 안내줄(카드 라벨 "No 02 — The Craft" 톤) + 아래 목적지 이름(대문자, 넓은 자간).
+// 크기·위치를 바꾸려면 아래 RYZE_NEXT_BTN_* 값만 고치면 된다.
+const RYZE_NEXT_BTN_RIGHT = 32;   // 맨 위로 버튼과 오른쪽 끝 맞춤(px)
+const RYZE_NEXT_BTN_BOTTOM = 100; // 맨 위로 버튼(32 + 48) 위로 20px 띄움(px)
+// 맨 위로 버튼이 없는 화면(Overview 등)에서는 그 버튼 자리(아래 32px)에 둔다.
+export const RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN = 32;
 export const RyzeNextLink: React.FC<{
   kicker: string;       // 작은 안내줄 — 예: "Next — No 02 The Craft"
-  label: string;        // 큰 줄(목적지 이름) — 예: "Work"
+  label: string;        // 목적지 이름 — 예: "Work"
   onClick: () => void;
-  color: string;
-  visible?: boolean;
   delay?: number;       // 나타날 때 지연(초)
-  className?: string;
-  style?: React.CSSProperties;
-}> = ({ kicker, label, onClick, color, visible = true, delay = 0, className = '', style }) => (
-  <motion.button
-    onClick={onClick}
-    initial={false}
-    animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 12 }}
-    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: visible ? delay : 0 }}
-    className={`group cursor-pointer flex flex-col items-end gap-1.5 text-right uppercase ${visible ? 'pointer-events-auto' : 'pointer-events-none'} ${className}`}
-    style={{ color, fontFamily: RYZE_FONT, ...style }}
-    aria-hidden={!visible}
-    tabIndex={visible ? 0 : -1}
-  >
-    <span className="text-[11px] tracking-[0.25em] font-medium opacity-45">{kicker}</span>
-    <span className="flex items-center gap-2 text-sm tracking-widest font-semibold opacity-70 transition-opacity duration-300 group-hover:opacity-100">
-      {label}
-      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-    </span>
-  </motion.button>
-);
+  bottom?: number;      // 아래 여백(px) — 기본은 맨 위로 버튼 위
+}> = ({ kicker, label, onClick, delay = 0, bottom = RYZE_NEXT_BTN_BOTTOM }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const onDark = useRyzeBackdropIsDark(ref);
+  // 페이지 맨 끝(마지막 화면)까지 스크롤했을 때만 나타난다. 스크롤이 없는 짧은 화면은 항상 보인다.
+  const visible = useRyzeReachedEnd();
+  const bg = onDark ? '#F9FAFB' : '#0A0A0A';
+  const fg = onDark ? '#0A0A0A' : '#F9FAFB';
+  return (
+    <motion.button
+      ref={ref}
+      onClick={onClick}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 12 }}
+      whileHover={{ scale: 1.04 }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: visible ? delay : 0, scale: { type: 'spring', bounce: 0.5, duration: 0.6 } }}
+      className={`fixed z-50 cursor-pointer rounded-full flex items-center gap-3 pl-5 pr-3 py-3 uppercase text-left transition-colors duration-300 shadow-[0_6px_24px_rgba(0,0,0,0.12)] ${visible ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      style={{ right: RYZE_NEXT_BTN_RIGHT, bottom, backgroundColor: bg, color: fg, fontFamily: RYZE_FONT }}
+      aria-label={`${kicker}: ${label}`}
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
+    >
+      {/* 안내줄(kicker)은 화면에 표시하지 않고 스크린리더용 aria-label에만 남긴다. */}
+      <span className="text-[12px] leading-none tracking-widest font-semibold">{label}</span>
+      <span
+        className="w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300"
+        style={{ backgroundColor: fg, color: bg }}
+      >
+        <ArrowRight className="w-3 h-3" />
+      </span>
+    </motion.button>
+  );
+};
 
 // 문서 맨 아래(마지막 화면)에 도달했는지 — 남은 스크롤 거리가 화면 높이의 threshold 배
 // 이하이면 true. 스크롤이 없는 짧은 페이지는 항상 true.

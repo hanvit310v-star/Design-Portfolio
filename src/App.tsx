@@ -960,9 +960,7 @@ function Home() {
                   <div className="flex flex-col flex-grow justify-between pr-8">
                     <div>
                       <h3 className="font-sans text-xl md:text-2xl font-semibold tracking-tight leading-snug text-white/90 group-hover:text-white transition-colors duration-500 whitespace-pre-wrap break-keep">
-                        {project.title
-                          .replace(' UX/UI', '\nUX/UI')
-                          .replace('29CM', '29cm')}
+                        {project.title.replace('29CM', '29cm')}
                       </h3>
                     </div>
                     
