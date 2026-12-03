@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { RYZE_GALLERY_TOC, RyzeWorkGallery, getRyzeGalleryBg, prefetchRyzeGalleryHeads, getRyzeGalleryRightEdge, hasRyzeGallery, isRyzeGalleryLight, scrollToRyzeGalleryItem, useRyzeGalleryActiveToc } from './RyzeWorkGallery';
 import { RYZE_TITLE_FONT_CSS } from './RyzeProjectsSection';
-import { createRyzeWheelGate, getImageUrl, hexToRgba, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, useRyzeDesignMetrics, prefetchRyzeImages } from './shared';
+import { createRyzeWheelGate, getImageUrl, hexToRgba, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, RyzeNextLink, useRyzeDesignMetrics, useRyzeReachedEnd, prefetchRyzeImages } from './shared';
 
 const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
   { slug: 'planning', title: 'Planning' },
@@ -20,6 +20,14 @@ const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
 // 같은 UI를 재사용한다. 아직 실제 스크롤 섹션이 없는 자리표시자 페이지라 스크롤 스파이는
 // 없이, 첫 항목을 활성 상태로 고정 표시하는 정적 목차다. Planning만 실제 목차 구성을
 // 갖추고, 나머지 챕터는 콘텐츠가 채워지기 전까지 페이지 제목 하나만 보여준다.
+// 챕터 끝의 Next 링크 — 챕터 순서대로 이어지고, 마지막 챕터(Content)는 다음 카드(No 03)로 넘어간다.
+// 목적지·문구를 바꾸고 싶으면 이 표만 고치면 된다.
+const RYZE_WORK_CHAPTER_NEXT: Record<string, { kicker: string; label: string; to: string }> = {
+  planning: { kicker: 'Next Chapter — 02 / 03', label: 'Brand & Visuals', to: '/projects/2/brand-design' },
+  'brand-design': { kicker: 'Next Chapter — 03 / 03', label: 'Content Design', to: '/projects/2/content-design' },
+  'content-design': { kicker: 'Next — No 03 The Method', label: 'AI Workflow Deep-dive', to: '/projects/3' },
+};
+
 const RYZE_WORK_CHAPTER_TOC: Record<string, string[]> = {
   planning: ['문제 정의', '페르소나 & 저니맵', '비즈니스 모델', '프로덕트 로드맵'],
 };
@@ -1315,6 +1323,9 @@ const RyzeWorkChapterDetail: React.FC = () => {
     return () => document.documentElement.classList.remove('ryze-planning-snap');
   }, [isPlanning]);
   const activeSection = useRyzeActiveSection(sectionCount, designScale);
+  // 페이지 맨 끝(마지막 화면)에 도달했을 때만 우하단 Next 링크를 띄운다.
+  const reachedEnd = useRyzeReachedEnd();
+  const nextChapter = RYZE_WORK_CHAPTER_NEXT[current.slug];
   // Planning의 앞 5개 화면(0~4)은 전부 목차상 "문제 정의" 한 항목에 속하고, 6~7번째 화면
   // (5,6)은 "페르소나 & 저니맵", 8번째 화면(7)은 "비즈니스 모델", 9번째 화면(8)은
   // "프로덕트 로드맵"에 대응한다.
@@ -1416,6 +1427,23 @@ const RyzeWorkChapterDetail: React.FC = () => {
       >
         <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Work
       </motion.button>
+      {/* Next — 좌하단 Back to Work와 대칭인 우하단. 챕터를 끝까지 봤을 때만 나타난다.
+          글자색은 Back to Work와 같은 규칙(Planning은 밝은 화면이라 어두운 잉크, 갤러리는 ink). */}
+      {nextChapter && (
+        <RyzeNextLink
+          key={current.slug}
+          kicker={nextChapter.kicker}
+          label={nextChapter.label}
+          onClick={() => { window.scrollTo({ top: 0 }); navigate(nextChapter.to); }}
+          color={isPlanning ? '#0A0A0A' : ink}
+          visible={reachedEnd}
+          className="fixed z-20 bottom-6 md:bottom-10"
+          // 우하단엔 사이트 공용 "맨 위로" 원형 버튼(App.tsx ScrollToTopButton: 오른쪽 32px + 폭 48px)이
+          // 떠 있어 겹치지 않도록 그 왼쪽(실제 화면 기준 104px)에 둔다. 이 레이어는 2560 캔버스로
+          // 스케일되므로 실제 px를 designScale로 나눠 캔버스 좌표로 넘긴다.
+          style={{ right: designScale ? 104 / designScale : 104 }}
+        />
+      )}
       {/* 우측 목차(TOC) — 마찬가지로 fixed 하나만 두고, 지금 보고 있는 화면(activeSection)에 맞춰
           활성 항목의 점·굵기만 바뀌는 스크롤스파이로 동작한다. Planning 페이지에 처음 들어올 때
           항목들이 한 덩어리로 같이 뜨지 않고, 위에서부터 하나씩 순서대로 "착착착" 나타나도록

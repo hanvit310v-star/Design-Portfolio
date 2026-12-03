@@ -13,6 +13,8 @@ import {
   getImageUrl,
   getRyzeHeroPlayed,
   markRyzeHeroPlayed,
+  prefetchRyzeImage,
+  runWhenRyzeIdle,
   RYZE_BG,
   RyzeMusicToggleWithLabel,
   RyzeWorkIntroContext,
@@ -24,6 +26,7 @@ import { RyzeHero } from './ryze/RyzeHero';
 import { RyzeProjectsSection } from './ryze/RyzeProjectsSection';
 import { RyzeProjectDetail } from './ryze/RyzeOverview';
 import { PROJECTS, TOC_KO } from './data/projects';
+import { IMAGE_SIZES } from './data/imageSizes';
 
 // --- Components ---
 // 돋보기 렌즈 크기(px) — 가로로 약간 긴 직사각형
@@ -63,6 +66,32 @@ const PortfolioImages = React.memo(({ sections, zoomMode }: { sections: any[]; z
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomMode]);
 
+  // 남은 이미지(3번째부터)를 위에서부터 한 장씩, 브라우저가 한가할 때 미리 받아 둔다.
+  // 화면에 처음 보이는 두 장이 다 받아진 뒤에 시작해 그 두 장과 대역폭을 다투지 않고, 한 장씩 차례로 받아
+  // 한꺼번에 몰리지 않는다. 빠르게 스크롤해도 아래 이미지가 이미 준비돼 있어 빈 화면이 덜 보인다.
+  // (같은 주소라 실제 <img>는 이 다운로드를 그대로 재사용한다 — 중복 다운로드 없음)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let cancelled = false;
+    const queue = sections.slice(2).filter((s: any) => s.image).map((s: any) => getImageUrl(s.image));
+    const next = () => {
+      if (cancelled) return;
+      const src = queue.shift();
+      if (src) prefetchRyzeImage(src, false).then(() => runWhenRyzeIdle(next, 2000));
+    };
+    const firstImgs = Array.from(el.querySelectorAll('img')).slice(0, 2);
+    Promise.all(
+      firstImgs.map((img) =>
+        img.complete ? Promise.resolve() : new Promise<void>((res) => {
+          img.addEventListener('load', () => res(), { once: true });
+          img.addEventListener('error', () => res(), { once: true });
+        }),
+      ),
+    ).then(() => runWhenRyzeIdle(next, 2000));
+    return () => { cancelled = true; };
+  }, [sections]);
+
   // 단일 렌즈 렌더
   let lens: React.ReactNode = null;
   if (zoomMode && active) {
@@ -97,6 +126,9 @@ const PortfolioImages = React.memo(({ sections, zoomMode }: { sections: any[]; z
     <div ref={containerRef} className="flex-1 flex flex-col w-full max-w-[1300px]">
       {sections.map((section: any, index: number) => {
         const src = getImageUrl(section.image);
+        // 이미지 원본 크기를 미리 알려줘 도착 전에도 자리(비율)를 잡아 둔다 — 크기가 없으면 아직 안 받은 이미지가
+        // 높이 0으로 한 지점에 겹쳐 있다가 스크롤 시 한꺼번에 요청되고 페이지 길이가 계속 바뀌었다.
+        const size = IMAGE_SIZES[section.image];
         return (
           <div
             id={`section-${section.id}`}
@@ -106,6 +138,8 @@ const PortfolioImages = React.memo(({ sections, zoomMode }: { sections: any[]; z
             <img
               src={src}
               alt={section.title}
+              width={size?.[0]}
+              height={size?.[1]}
               className={`w-full h-auto block ${zoomMode ? 'cursor-crosshair' : ''}`}
               referrerPolicy="no-referrer"
               decoding="async"
@@ -219,11 +253,14 @@ const ProjectDetail: React.FC = () => {
   }, [zoomMode]);
 
   // 탑버튼·돋보기 버튼은 프로젝트 "사진"을 보고 있는 지점에 들어오면 함께 나타난다.
+  // 스크롤 이벤트는 한 프레임에 여러 번 올 수 있어, 위치 계산은 프레임당 한 번(requestAnimationFrame)만 한다.
   useEffect(() => {
-    const onScroll = () => setScrolled(isPortfolioInView() === true);
+    let raf = 0;
+    const check = () => { raf = 0; setScrolled(isPortfolioInView() === true); };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    check();
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   }, []);
 
   // 버튼이 사진 영역에 들어와 나타난 뒤 5초가 지나면 도움말/펄스(마이크로 인터랙션)가 발동하고,
@@ -277,12 +314,16 @@ const ProjectDetail: React.FC = () => {
       }
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    // 목차 활성 항목 계산도 프레임당 한 번만(섹션마다 위치를 읽는 작업이라 스크롤 중 부담을 줄인다).
+    let raf = 0;
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; handleScroll(); }); };
+    window.addEventListener('scroll', onScroll, { passive: true });
     // Trigger once on mount to set initial active section
     const timeoutId = setTimeout(handleScroll, 100);
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
       clearTimeout(timeoutId);
     };
   }, [project]);
@@ -578,11 +619,52 @@ const justReturned = { current: false };
 // 사원증 3D 애니메이션 (badge.html / Three.js)을 iframe으로 임베드.
 // 화면에 보일 때만 애니메이션을 돌리고, 동시에 배경 UnicornStudio WebGL을 멈춰
 // GPU를 사원증 렌더링에 양보 → 끊김 없이 스무스하게 출력.
+//
+// 지연 로딩: 사원증은 3D 엔진(three.js)·물리 엔진(rapier) 등 3MB가 넘는 스크립트를 쓰므로, 홈에 들어오자마자
+// 불러오면 히어로 배경·썸네일과 네트워크/메인 스레드를 다툰다. 그래서 iframe은 아래 중 가장 먼저 일어나는
+// 시점에 만든다(만들기 전에도 iframe 자리의 크기는 그대로라 레이아웃은 변하지 않는다).
+//  1) 사원증 섹션이 화면 아래 0.6화면 거리 이내로 다가왔을 때(스크롤 / 프로젝트에서 복귀해 스크롤 복원될 때 포함).
+//     홈이 짧아 거리를 크게 잡으면(예: 1.5화면) 맨 위에서도 이미 범위 안이라 지연 효과가 사라진다.
+//  2) 상단 About Me 메뉴에 마우스를 올리거나 눌렀을 때(바로 이동하는 경우 미리 출발)
+//  3) 첫 화면 로딩이 끝나고 4초 뒤 브라우저가 한가할 때(히어로에 머물러 있어도 도착 전에 준비되도록)
+let armBadgeEmbed: (() => void) | null = null;
+// 홈 히어로가 화면에 보이는지(Home의 IntersectionObserver가 갱신). 사원증 쪽 배경 일시정지 로직이
+// "사원증이 안 보이면 배경 재생"으로 되돌릴 때, 히어로도 화면 밖이면(배경이 불투명 콘텐츠에 가려진 상태)
+// 계속 멈춰 두기 위해 쓴다 — 사원증 iframe이 스크롤 도중(히어로를 지나친 뒤) 로드될 수 있게 되면서 필요해졌다.
+let homeHeroVisible = true;
+const BADGE_ARM_FALLBACK_MS = 4000;
+
 const BadgeSection = React.memo(() => {
   const sectionRef = useRef<HTMLElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const visibleRef = useRef(false);
   const unicornRetryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (armed) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const arm = () => setArmed(true);
+    armBadgeEmbed = arm;
+    const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) arm(); }, { rootMargin: '60% 0px 60% 0px' });
+    near.observe(el);
+    let fallbackTimer: number | undefined;
+    const scheduleFallback = () => {
+      fallbackTimer = window.setTimeout(() => {
+        if (window.requestIdleCallback) window.requestIdleCallback(arm, { timeout: 2000 });
+        else arm();
+      }, BADGE_ARM_FALLBACK_MS);
+    };
+    if (document.readyState === 'complete') scheduleFallback();
+    else window.addEventListener('load', scheduleFallback, { once: true });
+    return () => {
+      near.disconnect();
+      clearTimeout(fallbackTimer);
+      window.removeEventListener('load', scheduleFallback);
+      if (armBadgeEmbed === arm) armBadgeEmbed = null;
+    };
+  }, [armed]);
 
   // 배경 UnicornStudio WebGL을 사원증 가시성에 맞춰 일시정지/재개해 GPU를 사원증에 양보.
   // UnicornStudio는 mount 후 지연(약 600ms) init되므로, 프로젝트에서 복귀해 스크롤이
@@ -594,7 +676,7 @@ const BadgeSection = React.memo(() => {
     const tryApply = () => {
       const US = (window as any).UnicornStudio;
       if (US?.scenes?.length) {
-        US.scenes.forEach((s: any) => { s.paused = visibleRef.current; });
+        US.scenes.forEach((s: any) => { s.paused = visibleRef.current || !homeHeroVisible; });
       } else if (attempts++ < 60) {
         unicornRetryRef.current = setTimeout(tryApply, 150); // 최대 ~9초간 재시도
       }
@@ -679,13 +761,15 @@ const BadgeSection = React.memo(() => {
       {/* 사원증 크기 고정: iframe 높이를 뷰포트 비례(100vh) 대신 고정 px로 두어
           해상도(모니터 높이)와 무관하게 카드가 항상 같은 크기로 보이게 함(본문 텍스트처럼 고정). */}
       <div className="w-full h-[55vh] lg:h-[1200px] lg:w-[54%] xl:w-[56%] lg:absolute lg:right-0 lg:top-1/2 lg:-translate-y-[58%] order-2 pointer-events-none lg:pointer-events-auto">
-        <iframe
-          ref={iframeRef}
-          src="badge.html?embed=1&v=14"
-          onLoad={handleIframeLoad}
-          className="block w-full h-full border-0"
-          title="사원증 애니메이션"
-        />
+        {armed && (
+          <iframe
+            ref={iframeRef}
+            src="badge.html?embed=1&v=15"
+            onLoad={handleIframeLoad}
+            className="block w-full h-full border-0"
+            title="사원증 애니메이션"
+          />
+        )}
       </div>
     </section>
   );
@@ -711,19 +795,24 @@ function Home() {
     };
 
     const observer = new IntersectionObserver(
-      ([entry]) => setPaused(!entry.isIntersecting),
+      ([entry]) => {
+        homeHeroVisible = entry.isIntersecting;
+        setPaused(!entry.isIntersecting);
+      },
       { threshold: 0 }
     );
     observer.observe(hero);
 
     return () => {
       observer.disconnect();
+      homeHeroVisible = true;
       setPaused(false); // 정리 시 항상 재생 상태로 되돌림
     };
   }, []);
 
   const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
+    if (id === 'resume') armBadgeEmbed?.();
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
@@ -768,8 +857,10 @@ function Home() {
               Portfolio
             </a>
             <a 
-              href="#resume" 
+              href="#resume"
               onClick={(e) => scrollToSection(e, 'resume')}
+              onPointerEnter={() => armBadgeEmbed?.()}
+              onFocus={() => armBadgeEmbed?.()}
               className="hover:text-white/80 transition-colors"
             >
               About Me
@@ -839,12 +930,15 @@ function Home() {
                     navigate(project.customPath || `/project/${project.id}`);
                   }}
                 >
-                  <div className="relative w-full aspect-[3/4] md:aspect-[3/4] overflow-hidden mb-8 bg-[#111] rounded-2xl">
+                  <div
+                    className={`relative w-full aspect-[3/4] md:aspect-[3/4] overflow-hidden mb-8 bg-[#111] rounded-2xl ${project.thumbnailGlow ? 'thumb-outline' : ''}`}
+                    style={project.thumbnailBg ? { backgroundColor: project.thumbnailBg } : undefined}
+                  >
                     {(project.thumbnail || project.image) ? (
                       <img
                         src={getImageUrl(project.thumbnail || project.image)}
                         alt={project.title}
-                        className={`w-full h-full object-cover transition-transform duration-[1.5s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 ${project.thumbnailPosition || 'object-center'}`}
+                        className={`w-full h-full ${project.thumbnailFit === 'contain' ? 'object-contain' : 'object-cover'} transition-transform duration-[1.5s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 ${project.thumbnailPosition || 'object-center'}`}
                         referrerPolicy="no-referrer"
                         loading="eager"
                         fetchPriority={index < 4 ? "high" : "auto"}
@@ -857,6 +951,10 @@ function Home() {
                       </div>
                     )}
                     <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-700" />
+                    {project.thumbnailGlow && (
+                      // 호버 시 테두리를 따라 도는 은은한 흰빛 (index.css의 .thumb-ambient-border)
+                      <div className="thumb-ambient-border pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                    )}
                   </div>
                   
                   <div className="flex flex-col flex-grow justify-between pr-8">
@@ -955,6 +1053,17 @@ function AppRoutes() {
   const location = useLocation();
   useRyzeBgm(location.pathname);
   const { phase, run } = useRyzeWorkIntro();
+  // 브라우저 탭 제목 — 주소(pathname)에 따라 프로젝트 이름으로 바꾼다. 해당 없는 주소는 기본값.
+  // 제목을 바꾸고 싶으면 아래 문자열만 수정하면 된다. (/project/:id의 숫자는 data/projects.tsx의 id)
+  useEffect(() => {
+    const p = location.pathname;
+    const PROJECT_TAB_TITLES: Record<string, string> = { '1': '추모', '2': '29CM', '3': 'CGV', '4': 'RYZE' };
+    const projectId = p.match(/^\/project\/([^/]+)/)?.[1];
+    document.title =
+      p === '/project-new' || p.startsWith('/projects/')
+        ? 'RYZE'
+        : (projectId && PROJECT_TAB_TITLES[projectId]) || 'Design Portfolio';
+  }, [location.pathname]);
   // "/project-new"(메인 홈)는 RyzeProjectsSection 헤더 안에 이미 자체 BGM 토글이 있고,
   // "/projects/2/:chapter"(Planning)는 화면마다 배경 밝기가 달라 RyzeWorkChapterDetail
   // 내부에서 그 화면의 잉크(ink) 색을 그대로 물려받아 직접 띄운다. 여기서는 그 사이의

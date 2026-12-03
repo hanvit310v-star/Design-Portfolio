@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 
@@ -162,7 +162,7 @@ const RevealLines: React.FC<{
   );
 };
 
-const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({ onBack, designScale, designCanvasH }) => {
+const RyzeOverviewIntro: React.FC<{ onBack: () => void; onNext: () => void; designScale: number; designCanvasH: number }> = ({ onBack, onNext, designScale, designCanvasH }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const [revealed, setRevealed] = useState(false);
   // 본문 문단별로 "화면에 몇 줄로 접혔는지"를 기록해 두는 곳 — 다음 요소(다음 문단, 날짜)가
@@ -213,6 +213,18 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
         >
           <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Main
         </motion.button>
+        {/* Next — 좌하단 Back to Main과 대칭(오른쪽 48px/아래 40px). Overview를 다 읽은 뒤 다음 카드
+            (No 02 Work)로 곧장 이어지게 한다. 본문 글줄이 다 나타난 뒤(1.4초 후)에 등장. */}
+        <RyzeNextLink
+          kicker="Next — No 02 The Craft"
+          label="Work"
+          onClick={onNext}
+          color="#0A0A0A"
+          visible={revealed}
+          delay={1.4}
+          className="absolute z-10"
+          style={{ bottom: 40, right: 48 }}
+        />
         {RYZE_OVERVIEW_INTRO_PAGES.map((page, i) => {
           // 패널은 i번째마다 0.12초씩 늦게 올라오고, 글줄은 패널이 어느 정도 올라온 뒤(0.45초 후)
           // 같은 순서로 이어서 나타난다. 숫자를 바꾸면 속도/간격을 조절할 수 있다.
@@ -305,6 +317,9 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
 // 얇은 구분선, 왼쪽에 붙은 작은 번호. 마우스 위치와 무관하게 WORKS → ABOUT → CONTACT
 // 순서로 한 항목씩 자동으로 밝아지는(다른 항목은 흐려지는) 스포트라이트 애니메이션이
 // 반복 재생됐다 — hover와는 별개의 자동 루프였다.
+// Next 링크 안내줄에 쓰는 카드별 부제 — 그리드 카드 라벨("No 0N — …")의 뒷부분과 같은 문구.
+const RYZE_NEXT_CARD_KICKER = ['A Brief Walkthrough', 'The Craft', 'The Method', 'The Reflection'];
+
 const RYZE_WORK_CHAPTER_LIST: { title: string; slug: string }[] = [
   { title: 'Planning', slug: 'planning' },
   { title: 'Brand & Visuals', slug: 'brand-design' },
@@ -416,6 +431,8 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
 export const RyzeProjectDetail: React.FC = () => {
   const { n } = useParams();
   const navigate = useNavigate();
+  // Work로 넘어갈 때도 그리드에서 Work 카드를 누른 것과 똑같이 인트로(1회 재생)를 거친다.
+  const runWorkIntro = React.useContext(RyzeWorkIntroContext);
   const idx = Math.max(1, Math.min(RYZE_GRID_COUNT, parseInt(n || '1', 10) || 1)) - 1;
   const copy = RYZE_CARD_COPY[idx];
   const portraitImage = RYZE_CARD_IMAGES[idx];
@@ -432,7 +449,7 @@ export const RyzeProjectDetail: React.FC = () => {
         className="min-h-screen"
         style={{ backgroundColor: RYZE_BG, color: RYZE_INK }}
       >
-        <RyzeOverviewIntro onBack={() => navigate('/project-new')} designScale={overviewScale} designCanvasH={overviewCanvasH} />
+        <RyzeOverviewIntro onBack={() => navigate('/project-new')} onNext={() => runWorkIntro(() => navigate('/projects/2'))} designScale={overviewScale} designCanvasH={overviewCanvasH} />
       </motion.div>
     );
   }
@@ -484,6 +501,15 @@ export const RyzeProjectDetail: React.FC = () => {
           <p className="text-sm md:text-base opacity-60 max-w-md uppercase">{copy.desc}</p>
         </motion.div>
       </div>
+      {/* Next — 03 → 04, 마지막(04)은 카드 그리드(아카이브 메인)로 돌아간다. */}
+      <RyzeNextLink
+        kicker={idx + 1 < RYZE_GRID_COUNT ? `Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}` : 'End of Archive'}
+        label={idx + 1 < RYZE_GRID_COUNT ? RYZE_CARD_COPY[idx + 1].title : 'Back to Archive'}
+        onClick={() => navigate(idx + 1 < RYZE_GRID_COUNT ? `/projects/${idx + 2}` : '/project-new')}
+        color={RYZE_INK}
+        delay={0.5}
+        className="fixed z-20 bottom-6 right-6 md:bottom-10 md:right-12"
+      />
     </motion.div>
   );
 };

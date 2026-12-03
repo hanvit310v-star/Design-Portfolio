@@ -79,10 +79,12 @@ const CT_RESULT_GROUPS: ResultGroup[] = [
   {
     columns: '1fr 1fr 1.5fr',
     items: [
-      { file: '8-S-1.png', col: '1', row: '1' },
-      { file: '8-S-2.png', col: '2', row: '1' },
-      { file: '8-S-3.png', col: '1', row: '2' },
-      { file: '8-1.mp4', col: '3', row: '1 / span 2' },
+      // 용량 최적화본 — 8-S는 원본 PNG(총 15.2MB)를 같은 해상도(1792×2400)의 WebP(총 1.1MB, 육안 차이 없음)로,
+      // 8-1은 원본(26MB)을 같은 해상도·프레임·음성의 H.264(8.8MB)로 다시 압축했다. 원본 파일은 같은 폴더에 그대로 있다.
+      { file: '8-S-1.webp', col: '1', row: '1' },
+      { file: '8-S-2.webp', col: '2', row: '1' },
+      { file: '8-S-3.webp', col: '1', row: '2' },
+      { file: '8-1-web.mp4', col: '3', row: '1 / span 2' },
     ],
   },
   // 9번 시리즈 — 왼쪽 칸에 9-1 한 장, 오른쪽 칸에 9-2·9-3이 위아래로 함께(3분할).

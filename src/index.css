@@ -1,6 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600&family=Jost:wght@200;300;400;500&family=Montserrat:wght@200;300;400;500;700;800;900&family=DotGothic16&family=Orbitron:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@500;600;700&family=Gamja+Flower&display=swap');
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700&display=swap');
+/* 웹폰트(구글 폰트·Pretendard·Satoshi) 불러오기는 index.html의 <link>로 옮겼다 — 여기서 @import로 부르면
+   이 CSS를 다 받은 뒤에야 폰트 CSS를 차례로 요청해(직렬) 첫 화면이 늦게 그려졌다. */
 @import "tailwindcss";
 
 /* Digital-7(상용/비공식 배포) 대신, 동일한 세그먼트 LED 디스플레이 스타일의 자유 라이선스(OFL)
@@ -137,6 +136,41 @@ html.ryze-planning-snap {
   0%, 20% { opacity: 1; }
   35% { opacity: 0.15; }
   100% { opacity: 1; }
+}
+
+/* 홈 썸네일 테두리 앰비언트 라이트 — 테두리(1.5px)에만 회전하는 흰빛 그라데이션을 보이게 한다.
+   --thumb-glow-angle을 @property로 등록해야 conic-gradient의 각도가 부드럽게 애니메이션된다. */
+@property --thumb-glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes thumbGlowSpin {
+  to { --thumb-glow-angle: 360deg; }
+}
+.thumb-ambient-border {
+  padding: 1.5px; /* 빛이 지나가는 테두리 두께 */
+  background: conic-gradient(
+    from var(--thumb-glow-angle),
+    rgba(255, 255, 255, 0.06) 0deg,
+    rgba(255, 255, 255, 0.06) 200deg,
+    rgba(255, 255, 255, 0.55) 270deg, /* 빛의 가장 밝은 부분 */
+    rgba(255, 255, 255, 0.06) 340deg,
+    rgba(255, 255, 255, 0.06) 360deg
+  );
+  /* 가운데를 뚫어 테두리 영역만 남긴다 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+  animation: thumbGlowSpin 4s linear infinite; /* 한 바퀴 도는 시간 */
+}
+
+/* 썸네일이 페이지 배경과 구분되도록 항상 보이는 얇은 테두리 선 + 약한 바깥 빛 */
+.thumb-outline {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16),   /* 테두리 선 */
+    0 0 24px rgba(255, 255, 255, 0.07);    /* 바깥으로 퍼지는 은은한 빛 */
 }
 
 /* Hide Unicorn Studio Watermark

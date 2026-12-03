@@ -3,7 +3,7 @@
 // useRyzeWorkIntro()로 타이밍을 관리하고, phase 값을 RyzeWorkIntroOverlay에 그대로 넘긴다.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { getImageUrl } from './shared';
+import { getImageUrl, runWhenRyzeIdle } from './shared';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 
 // Orbitron(700)은 index.css의 구글 폰트 @import(display=swap)로 불러오는데, WORK 카드를 눌러
@@ -18,13 +18,18 @@ if (typeof document !== 'undefined' && 'fonts' in document) {
 // 인트로가 쓰는 이미지(문 질감·THE WORK 배경)와 문 뒤에 드러날 엘리베이터 화면 배경도 같은
 // 이유로 미리 받아 디코딩해둔다 — 배포(네트워크) 환경에서는 이 이미지들이 문이 열리는 순간에야
 // 요청돼, 문 뒤 화면이 늦게 그려지고 상단(Back to Main/음악 UI)이 문 모션 뒤에 갑자기 뜨던 원인이었다.
-if (typeof window !== 'undefined') {
+// 단, 모듈 로드 "즉시"가 아니라 첫 화면 로딩(load)이 끝나고 브라우저가 한가할 때 받는다 — 즉시 받으면
+// 홈 첫 화면(히어로 배경·썸네일)보다 이 파일들이 먼저 요청돼 첫 화면과 대역폭을 다퉜다.
+// 홈에 머무는 몇 초 사이에 끝나므로 WORK 카드를 누를 땐 여전히 준비돼 있다.
+const ryzeIntroImages: HTMLImageElement[] = []; // 받는 동안 GC로 요청이 끊기지 않게 붙잡아 둔다
+runWhenRyzeIdle(() => {
   ['RYZE/work-door-texture.webp', 'RYZE/work-intro-bg.webp', 'RYZE/work-chapter-bg.webp'].forEach((path) => {
     const img = new Image();
     img.src = getImageUrl(path);
     img.decode?.().catch(() => {});
+    ryzeIntroImages.push(img);
   });
-}
+});
 
 // 인트로 효과음도 마찬가지다 — 재생하는 순간에야 new Audio(url)로 요청하면 처음 접속에선 내려받는
 // 시간만큼 소리가 모션보다 밀려 나온다(도착음은 +2.6s, 전화벨은 +4.7s, 문 열림음은 +6.0s 시점에
@@ -53,14 +58,17 @@ function takeRyzeIntroSound(path: string): HTMLAudioElement {
   audio.currentTime = 0;
   return audio;
 }
-if (typeof window !== 'undefined') {
+// 위 이미지와 같은 이유로 첫 화면 로딩이 끝난 뒤 한가할 때 받는다. 그 전에 인트로가 먼저 재생되면
+// takeRyzeIntroSound가 그 자리에서 만들어 쓰므로 소리가 빠지지는 않는다(이미 만들어진 건 덮어쓰지 않음).
+runWhenRyzeIdle(() => {
   RYZE_INTRO_SOUNDS.forEach((path) => {
+    if (ryzeIntroSoundCache.has(path)) return;
     const audio = new Audio(getImageUrl(path));
     audio.preload = 'auto';
     audio.load();
     ryzeIntroSoundCache.set(path, audio);
   });
-}
+});
 
 // WORK 카드의 "LET'S SEE THE WORK" + 엘리베이터 문 열림 인트로 모션이 이번 사이트 접속(세션)에서
 // 이미 한 번 재생됐는지 — 페이지를 새로고침하거나 사이트를 완전히 새로 접속해 이 모듈이 다시

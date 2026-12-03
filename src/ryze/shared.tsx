@@ -3,7 +3,7 @@
 // 챕터) 양쪽에서 같이 쓰여서, 순환 참조(circular import)를 피하려고 별도 파일로 뽑았다.
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 
 export const hexToRgba = (hex: string, alpha: number) => {
   const clean = hex.replace('#', '');
@@ -855,3 +855,62 @@ export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onD
     </div>
   );
 };
+
+// "다음으로" 링크 — 각 페이지 끝에서 다음 순서(01 Overview → 02 Work → 챕터들 → 03 → 04)로
+// 바로 이어지게 한다. 화면 좌하단의 "Back to …" 버튼과 짝을 이루도록 우하단에 같은 글자 규칙
+// (Satoshi, 대문자, text-sm, tracking-widest, 반투명 → 호버 시 불투명)으로 놓고, 위에 카드
+// 라벨("No 02 — The Craft")과 같은 톤의 작은 안내줄(kicker)을 한 줄 더 얹었다.
+// 위치(fixed/absolute, bottom/right)는 쓰는 곳에서 className/style로 정한다.
+// visible=false면 아래로 살짝 내려가며 사라지고 클릭도 막힌다(페이지 끝에 도달했을 때만 보이게).
+export const RyzeNextLink: React.FC<{
+  kicker: string;       // 작은 안내줄 — 예: "Next — No 02 The Craft"
+  label: string;        // 큰 줄(목적지 이름) — 예: "Work"
+  onClick: () => void;
+  color: string;
+  visible?: boolean;
+  delay?: number;       // 나타날 때 지연(초)
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ kicker, label, onClick, color, visible = true, delay = 0, className = '', style }) => (
+  <motion.button
+    onClick={onClick}
+    initial={false}
+    animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 12 }}
+    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: visible ? delay : 0 }}
+    className={`group cursor-pointer flex flex-col items-end gap-1.5 text-right uppercase ${visible ? 'pointer-events-auto' : 'pointer-events-none'} ${className}`}
+    style={{ color, fontFamily: RYZE_FONT, ...style }}
+    aria-hidden={!visible}
+    tabIndex={visible ? 0 : -1}
+  >
+    <span className="text-[11px] tracking-[0.25em] font-medium opacity-45">{kicker}</span>
+    <span className="flex items-center gap-2 text-sm tracking-widest font-semibold opacity-70 transition-opacity duration-300 group-hover:opacity-100">
+      {label}
+      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+    </span>
+  </motion.button>
+);
+
+// 문서 맨 아래(마지막 화면)에 도달했는지 — 남은 스크롤 거리가 화면 높이의 threshold 배
+// 이하이면 true. 스크롤이 없는 짧은 페이지는 항상 true.
+export function useRyzeReachedEnd(threshold = 0.35) {
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const doc = document.documentElement;
+      const remaining = doc.scrollHeight - (window.scrollY + window.innerHeight);
+      setReached(remaining <= window.innerHeight * threshold);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    // 이미지가 늦게 로드되며 문서 길이가 바뀌는 경우까지 반영
+    const ro = new ResizeObserver(check);
+    ro.observe(document.body);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      ro.disconnect();
+    };
+  }, [threshold]);
+  return reached;
+}

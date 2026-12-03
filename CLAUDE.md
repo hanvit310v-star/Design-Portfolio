@@ -14,6 +14,27 @@
 
 크기·좌표·간격·배율 등 **위치나 수치를 조정하는 작업**(스케일 값, top/left, 폭/높이, 여백, 폰트 크기 등)을 했을 때는, 결과 보고에 항상 **변경 전 → 변경 후 값을 간단히** 적는다(예: "`JOURNEY2_GROUP_SCALE` 1 → 0.85", "로고 width 480px → 248px"). 코드가 어디를 왜 고쳤는지 설명하는 산문만으로 대체하지 않는다 — 값 자체를 짧게 나열해서 사용자가 스캔만으로 뭐가 얼마나 바뀌었는지 바로 확인할 수 있게 한다.
 
+## GitHub 저장소
+
+- 이 포트폴리오의 원격 저장소: **https://github.com/hanvit310v-star/Design-Portfolio** (git remote 이름 `origin`)
+- `vite.config.ts`의 `base: '/Design-Portfolio/'`는 이 저장소 이름과 맞춘 값이다 — 저장소 이름을 바꾸면 함께 바꾼다.
+- "깃 업로드해줘" 요청은 이 저장소로 커밋 + push를 뜻한다. push 전에 `git status`로 올라갈 파일을 확인하고, `node_modules`·`dist`·`.env` 같은 파일이 포함되지 않았는지 본다.
+
+## 브라우저 탭 제목 규칙
+
+브라우저 탭 제목(`document.title`)은 지금 보고 있는 프로젝트 이름으로 보여야 한다:
+
+| 페이지 | 탭 제목 |
+|---|---|
+| 포트폴리오 랜딩페이지(사원증 있는 섹션, `/`) 및 그 외 기본 | `Design Portfolio` |
+| RYZE 프로젝트 (`/project-new`, `/projects/*`) | `RYZE` |
+| 추모 프로젝트 (`/project/1`) | `추모` |
+| 29CM 프로젝트 (`/project/2`) | `29CM` |
+| CGV 프로젝트 (`/project/3`) | `CGV` |
+
+- 구현 위치: `src/App.tsx`의 `AppRoutes` 안 `useEffect`(`PROJECT_TAB_TITLES` 표). 기본값은 `index.html`의 `<title>Design Portfolio</title>`.
+- `/project/:id`의 숫자는 `src/data/projects.tsx`의 `id`와 같다. **새 프로젝트를 추가하거나 라우트를 바꾸면 이 표와 `PROJECT_TAB_TITLES`를 함께 갱신한다.**
+
 ## 프로젝트 개요
 
 React 19 + Vite + Tailwind CSS 4 기반 개인 포트폴리오 사이트("Design Archive"). 라우팅은 `react-router-dom`(HashRouter), 애니메이션은 `motion`(Framer Motion 후신), 툴팁 등 플로팅 UI는 `@floating-ui/react`, 아이콘은 `lucide-react`를 쓴다.
