@@ -685,7 +685,8 @@ const BadgeSection = React.memo(() => {
   };
 
   const send = (type: string) =>
-    iframeRef.current?.contentWindow?.postMessage({ type }, '*');
+    // 보안: 받는 쪽을 같은 사이트(origin)로 한정 — '*'면 iframe이 다른 사이트로 바뀌어도 메시지가 전달된다.
+    iframeRef.current?.contentWindow?.postMessage({ type }, window.location.origin);
 
   useEffect(() => {
     const el = sectionRef.current;

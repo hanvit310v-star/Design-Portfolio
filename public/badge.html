@@ -2,6 +2,10 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 보안 정책(CSP): 이 페이지가 불러올 수 있는 출처를 자기 사이트 + 3D 모델 서버(framerusercontent)로 제한.
+     'wasm-unsafe-eval'은 물리엔진(Rapier, WebAssembly) 실행에 필요하다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://framerusercontent.com; connect-src 'self' data: blob: https://framerusercontent.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>사원증 애니메이션</title>
 
 <script type="importmap">
@@ -230,7 +234,9 @@ body {
     }
     window.__badgePaused = false;
     window.addEventListener('message', function (e) {
-      var t = e && e.data && e.data.type;
+      // 보안: 같은 사이트(origin)에서 온 메시지만 받는다.
+      if (!e || e.origin !== location.origin) return;
+      var t = e.data && e.data.type;
       if (t === 'pause') window.__badgePaused = true;
       else if (t === 'resume') window.__badgePaused = false;
     });

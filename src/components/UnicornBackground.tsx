@@ -105,6 +105,10 @@ export default React.memo(function UnicornBackground({
       script = document.createElement('script');
       script.id = scriptId;
       script.src = "https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v2.1.5/dist/unicornStudio.umd.js";
+      // 보안(SRI): CDN 파일이 중간에 바뀌거나 변조되면 브라우저가 실행을 거부한다.
+      // 버전(v2.1.5)을 올리면 이 해시도 새로 계산해야 한다 — index.html의 preload 해시와 같은 값이어야 함.
+      script.integrity = 'sha384-ch7NtxfEm/bCwDAU+IxOlKl8VjcPLnweEOCf1l9HfGVCoek8GceIC5NEgADd8/5p';
+      script.crossOrigin = 'anonymous';
       script.async = true;
       script.onload = () => {
         timeoutId = setTimeout(initUnicorn, delayInit);
