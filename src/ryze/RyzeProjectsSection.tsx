@@ -312,8 +312,9 @@ const RyzeProjectsSectionCompact: React.FC<RyzeProjectsSectionProps> = ({ reveal
             transition={{ duration: 0.7, ease, delay: 0.2 + idx * 0.08 }}
             whileTap={{ scale: 0.98 }}
           >
-            <div className="mb-2 text-[10px] md:text-[11px] font-semibold tracking-wide uppercase text-right">
-              <RyzeDashText text={RYZE_CARD_LABELS[idx]} />
+            {/* 라벨은 좁은 카드에서 1줄/2줄로 갈려 카드 윗선이 어긋났다 — 항상 2줄 높이를 잡아 두고 글자는 아래(카드 쪽)에 붙인다 */}
+            <div className="mb-2 h-[2.5em] flex items-end justify-end text-[10px] md:text-[11px] leading-tight font-semibold tracking-wide uppercase text-right">
+              <span><RyzeDashText text={RYZE_CARD_LABELS[idx]} /></span>
             </div>
             <div className="relative w-full aspect-[1/1.75] overflow-hidden" style={{ backgroundColor: RYZE_INK, boxShadow: '0 12px 26px -6px rgba(0,0,0,0.28)' }}>
               <img
