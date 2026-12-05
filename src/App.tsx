@@ -20,7 +20,7 @@ import {
   RyzeWorkIntroContext,
   useRyzeBgm,
 } from './ryze/shared';
-import RyzeWorkChapterDetail from './ryze/RyzeWorkChapterDetail';
+import RyzeWorkChapterRoute from './ryze/RyzeWorkChapterRoute';
 import { RyzeWorkIntroOverlay, useRyzeWorkIntro } from './ryze/RyzeWorkIntroOverlay';
 import { RyzeHero } from './ryze/RyzeHero';
 import { RyzeProjectsSection } from './ryze/RyzeProjectsSection';
@@ -1081,7 +1081,7 @@ function AppRoutes() {
           <Route path="/project/:id" element={<ProjectDetail />} />
           <Route path="/project-new" element={<NewProjectPlaceholder />} />
           <Route path="/projects/:n" element={<RyzeProjectDetail />} />
-          <Route path="/projects/2/:chapter" element={<RyzeWorkChapterDetail />} />
+          <Route path="/projects/2/:chapter" element={<RyzeWorkChapterRoute />} />
         </Routes>
       </AnimatePresence>
       {phase !== 'idle' && <RyzeWorkIntroOverlay phase={phase} />}

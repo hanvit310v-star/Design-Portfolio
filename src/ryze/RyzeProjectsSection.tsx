@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle } from './shared';
+import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle, useRyzeCompact } from './shared';
 import { RyzeLogoSVG } from './RyzeHero';
 import { RYZE_REFLECTION_BG, RYZE_REFLECTION_DIM, RYZE_REFLECTION_IMAGE, RYZE_REFLECTION_PUSH_X, RYZE_REFLECTION_REVEAL_DELAY, RYZE_REFLECTION_SLIDE, RyzeReflection } from './RyzeReflection';
 
@@ -247,13 +247,101 @@ const RyzeGridCard: React.FC<{
   );
 });
 
-export const RyzeProjectsSection: React.FC<{
+type RyzeProjectsSectionProps = {
   revealing: boolean;         // true면 도어 리빌 진행 중, false면 정착 상태
   reduced: boolean;
   instant?: boolean;          // true면 도어/그리드 애니메이션 전부 생략하고 곧바로 정착 상태로 표시(세션 내 재방문)
   heroSnapshot: string | null; // 정착된 히어로 화면 스냅샷 (도어 표면)
   onRevealDone: () => void;
-}> = ({ revealing, reduced, instant, heroSnapshot, onRevealDone }) => {
+};
+
+// 화면 폭에 따라 PC 화면(RyzeProjectsSectionDesktop, 기존 그대로)과 태블릿·모바일 화면(RyzeProjectsSectionCompact) 중 하나를 그린다.
+export const RyzeProjectsSection: React.FC<RyzeProjectsSectionProps> = (props) =>
+  useRyzeCompact() ? <RyzeProjectsSectionCompact {...props} /> : <RyzeProjectsSectionDesktop {...props} />;
+
+// ─── 태블릿·모바일 (1279px 이하) ────────────────────────────────────────────────────
+// PC의 카드 위치는 화면 폭 비율(vw)로 계산돼 좁은 화면에서는 카드끼리 겹친다. 그래서 여기서는 도어 리빌·
+// 카드 진입 연출 없이, 카드 4장을 모바일 2열 / 태블릿(768px 이상) 4열 격자로 놓고 부드럽게 나타나게만 한다.
+// 내용(사진·제목·설명·라벨)은 PC와 같은 배열(RYZE_CARD_*)을 그대로 쓴다.
+const RyzeProjectsSectionCompact: React.FC<RyzeProjectsSectionProps> = ({ revealing, reduced, onRevealDone }) => {
+  const navigate = useNavigate();
+  const runWorkIntro = useContext(RyzeWorkIntroContext);
+  const onRevealDoneRef = useRef(onRevealDone);
+  onRevealDoneRef.current = onRevealDone;
+  useEffect(() => {
+    const t = window.setTimeout(() => onRevealDoneRef.current(), reduced ? 300 : 900);
+    return () => window.clearTimeout(t);
+  }, [reduced]);
+  const open = (idx: number) => {
+    if (idx === 1) runWorkIntro(() => navigate('/projects/2'));
+    else navigate(`/projects/${idx + 1}`);
+  };
+  const ease = [0.16, 1, 0.3, 1] as const;
+
+  return (
+    <motion.section
+      className={revealing ? 'fixed inset-0 z-10 overflow-y-auto' : 'relative w-full min-h-screen'}
+      style={{ backgroundColor: '#F9FAFB', color: '#0A0A0A', fontFamily: RYZE_FONT }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduced ? 0 : 0.6 }}
+    >
+      {/* 헤더 — Back to Home / 로고 / BGM 토글 */}
+      <div className="relative flex items-center justify-between px-5 md:px-10 py-6">
+        <button
+          onClick={() => navigate('/')}
+          className="cursor-pointer text-xs uppercase tracking-widest font-semibold opacity-60 hover:opacity-100 flex items-center gap-2"
+        >
+          <ArrowRight className="w-4 h-4 rotate-180" /> Back to Home
+        </button>
+        <div className="absolute left-1/2 -translate-x-1/2 hidden sm:block">
+          <RyzeLogoSVG height={18} color="#0A0A0A" />
+        </div>
+        <RyzeMusicToggleWithLabel onDarkBg={false} />
+      </div>
+
+      {/* 카드 격자 */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-10 md:gap-x-5 px-5 md:px-10 pt-8 pb-16">
+        {RYZE_CARD_COPY.map((copy, idx) => (
+          <motion.button
+            key={idx}
+            onClick={() => open(idx)}
+            className="group text-left cursor-pointer"
+            initial={reduced ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease, delay: 0.2 + idx * 0.08 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <div className="mb-2 text-[10px] md:text-[11px] font-semibold tracking-wide uppercase text-right">
+              <RyzeDashText text={RYZE_CARD_LABELS[idx]} />
+            </div>
+            <div className="relative w-full aspect-[1/1.75] overflow-hidden" style={{ backgroundColor: RYZE_INK, boxShadow: '0 12px 26px -6px rgba(0,0,0,0.28)' }}>
+              <img
+                src={getImageUrl(RYZE_CARD_IMAGES[idx])}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 group-active:grayscale-0 transition-all duration-500"
+              />
+              <div className="absolute inset-x-0 bottom-0 pointer-events-none" style={{ height: '60%', background: 'linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0))' }} />
+              <div className="absolute left-0 right-0 bottom-0 px-3 md:px-4 pb-4 text-white">
+                <div className="text-[13px] md:text-[14px] font-semibold tracking-wide uppercase leading-tight">{`${idx + 1}. ${copy.title}`}</div>
+                <div className="mt-2 text-[10px] md:text-[11px] leading-snug uppercase opacity-90">{copy.desc}</div>
+              </div>
+            </div>
+          </motion.button>
+        ))}
+      </div>
+
+      {/* 아래 캡션 */}
+      <div className="flex justify-between px-5 md:px-10 pb-8 text-[10px] md:text-[11px] font-semibold tracking-wide uppercase">
+        <span><RyzeDashText text="SS26 — RYZE ARCHIVE" /></span>
+        <span>LAT 37.5665° N</span>
+      </div>
+    </motion.section>
+  );
+};
+
+// ─── PC (1280px 이상) — 기존 화면 그대로 ──────────────────────────────────────────────
+const RyzeProjectsSectionDesktop: React.FC<RyzeProjectsSectionProps> = ({ revealing, reduced, instant, heroSnapshot, onRevealDone }) => {
   const navigate = useNavigate();
   const runWorkIntro = useContext(RyzeWorkIntroContext);
   // instant일 땐 reduced-motion과 동일하게 모든 모션을 생략하고 최종 상태로 곧장 표시한다.

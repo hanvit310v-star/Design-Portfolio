@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RevealLines, RevealUp, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RevealLines, RevealUp, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeCompact, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 import { getRyzeGalleryBg } from './RyzeWorkGallery';
@@ -215,6 +215,54 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
   );
 };
 
+// Overview 인트로의 태블릿·모바일(1279px 이하) 화면 — 흰색 3단을 세로로 쌓고, 2560 캔버스 대신 실제 px로 그린다.
+// 내용(RYZE_OVERVIEW_INTRO_PAGES)은 PC 화면과 같은 배열을 그대로 쓴다. 태블릿(768px 이상)에서는 글자·여백이 조금 커진다.
+const RyzeOverviewIntroCompact: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <section className="relative w-full pt-20 pb-32" style={{ backgroundColor: '#0A0A0A', fontFamily: RYZE_FONT }}>
+    <div className="flex flex-col" style={{ gap: 3 }}>
+      {RYZE_OVERVIEW_INTRO_PAGES.map((page, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: i === 0 ? 0.2 : 0 }}
+          className="px-6 py-12 md:px-12 md:py-16"
+          style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+        >
+          <div className="text-[14px] md:text-[16px] tracking-[2px] opacity-70 font-medium">{page.number}</div>
+          <h2 className="mt-6 text-[22px] md:text-[26px] font-bold" style={{ letterSpacing: '-0.28px' }}>{page.title}</h2>
+          {page.body && (
+            <div className="mt-6 text-[15px] md:text-[17px] leading-[1.7] max-w-[640px]" style={{ opacity: 0.75, wordBreak: 'keep-all' }}>
+              {page.body.map((line, li) => (line === '' ? <div key={li} className="h-4" /> : <p key={li}>{line}</p>))}
+            </div>
+          )}
+          {page.date && <div className="mt-6 text-[13px] md:text-[15px] tracking-[1px] opacity-60">{page.date}</div>}
+          {page.groups && (
+            <div className="mt-6 grid gap-6 md:grid-cols-2 text-[15px] md:text-[17px] leading-[2]" style={{ opacity: 0.75 }}>
+              {page.groups.map((group, gi) => (
+                <div key={gi}>
+                  <div className="font-semibold">{group.title}</div>
+                  {group.items.map((item, ii) => (
+                    <div key={ii} className="flex"><span>-</span><span className="ml-3">{item}</span></div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </motion.div>
+      ))}
+    </div>
+    <button
+      onClick={onBack}
+      className="group cursor-pointer mt-10 mx-6 md:mx-12 text-xs uppercase tracking-widest font-semibold opacity-70 hover:opacity-100 flex items-center gap-2"
+      style={{ color: RYZE_INK }}
+    >
+      <ArrowRight className="w-4 h-4 rotate-180" /> Back to Main
+    </button>
+  </section>
+);
+
 // "Work" 챕터 목록 — 첨부 레퍼런스 영상(핀터레스트 임베드 클립)의 디자인/모션을 그대로
 // 재현한다. 영상을 프레임 단위로 뜯어보면: 우측 정렬된 굵은 세리프 대문자 목록, 항목 사이
 // 얇은 구분선, 왼쪽에 붙은 작은 번호. 마우스 위치와 무관하게 WORKS → ABOUT → CONTACT
@@ -321,7 +369,9 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
   // 전부 108px로 캡돼, 1920/2560/3840 세 목표 해상도에서 절대 크기는 같지만 화면에서 차지하는
   // 상대적 비중은 서로 달라 보인다(Planning에서 쓴 것과 같은 RyzeDesignScaleLayer로 감싸
   // 2560 기준 비율을 그대로 유지한다).
-  const { scale: designScale, canvasH: designCanvasH } = useRyzeDesignMetrics(true);
+  // 1279px 이하(태블릿·모바일)에서는 2560 캔버스 축소를 끈다 — 제목이 clamp(24px, 6vw, …)라 작은 화면에서도 그대로 맞는다.
+  const compact = useRyzeCompact();
+  const { scale: designScale, canvasH: designCanvasH } = useRyzeDesignMetrics(!compact);
   // 챕터를 고르기 전에 갤러리 첫 화면 이미지를 미리 받아 둔다(인트로를 건너뛰고 들어온 경우 대비).
   useEffect(() => {
     prefetchRyzeWorkChapterImages();
@@ -357,7 +407,7 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
         <RyzeBackToMainButton onClick={onBack} />
       </div>
       <div className="relative flex-1 flex flex-col justify-center px-6 sm:px-10 md:px-14 lg:px-20 pb-24">
-        <RyzeDesignScaleLayer enabled scale={designScale} canvasH={designCanvasH}>
+        <RyzeDesignScaleLayer enabled={!compact} scale={designScale} canvasH={designCanvasH}>
         {/* max-w-[1850px]는 이제 2560 디자인 캔버스 내부 좌표라, scale이 곱해지면 실제로는
             1850×scale px가 된다 — 2560 기준 비율이 그대로 유지된다. */}
         <div className="w-full max-w-[1850px] mx-auto">
@@ -427,6 +477,7 @@ export const RyzeProjectDetail: React.FC = () => {
   // Overview 인트로(흰색 3분할)가 쓸 스케일/캔버스 높이.
   // idx 2(AI Workflow)도 스크롤 위치 표시를 2560 캔버스 기준으로 그리느라 스케일 값이 필요하다.
   const { scale: overviewScale, canvasH: overviewCanvasH } = useRyzeDesignMetrics(idx === 0 || idx === 2);
+  const compact = useRyzeCompact(); // 1279px 이하 = 태블릿·모바일 화면
 
   if (idx === 0) {
     return (
@@ -438,7 +489,11 @@ export const RyzeProjectDetail: React.FC = () => {
         className="min-h-screen"
         style={{ backgroundColor: RYZE_BG, color: RYZE_INK }}
       >
-        <RyzeOverviewIntro onBack={() => navigate('/project-new')} designScale={overviewScale} designCanvasH={overviewCanvasH} />
+        {compact ? (
+          <RyzeOverviewIntroCompact onBack={() => navigate('/project-new')} />
+        ) : (
+          <RyzeOverviewIntro onBack={() => navigate('/project-new')} designScale={overviewScale} designCanvasH={overviewCanvasH} />
+        )}
         {/* Next — 우하단 알약 버튼(색 반전 규칙은 shared.tsx RyzeNextLink). Overview엔 맨 위로
             버튼이 없어 그 버튼 자리(아래 32px)에 둔다. 스케일 캔버스 밖에 둬야 fixed가 화면 기준으로
             고정된다. 본문 글줄이 나타난 뒤(1.4초 후) 등장. */}
@@ -472,7 +527,8 @@ export const RyzeProjectDetail: React.FC = () => {
           <RyzeBackToMainButton onClick={() => navigate('/project-new')} />
         </div>
         {/* 양옆은 Brand & Visuals와 같은 어두운 대지색, 가운데에 이미지 열 */}
-        <div className="mx-auto" style={{ width: `min(${RYZE_AI_WORKFLOW_WIDTH_PCT}%, ${RYZE_AI_WORKFLOW_MAX_PX}px)`, boxShadow: RYZE_AI_WORKFLOW_GLOW }}>
+        {/* 태블릿·모바일은 양옆 16px만 남기고 화면 폭을 거의 다 쓴다 */}
+        <div className="mx-auto" style={{ width: compact ? 'calc(100% - 32px)' : `min(${RYZE_AI_WORKFLOW_WIDTH_PCT}%, ${RYZE_AI_WORKFLOW_MAX_PX}px)`, boxShadow: RYZE_AI_WORKFLOW_GLOW }}>
           {RYZE_AI_WORKFLOW_IMAGES.map(({ src, w, h }, i) => (
             <img
               key={src}
@@ -493,14 +549,15 @@ export const RyzeProjectDetail: React.FC = () => {
         </div>
         {/* 스크롤 위치 표시 — Brand & Visuals 갤러리와 같은 컴포넌트·규칙: 2560 캔버스 안에 고정하고,
             이미지 열 오른쪽 끝 + 24px(뷰포트 px)를 캔버스 좌표로 환산해 붙인다. 썸은 밝은색(RYZE_INK). */}
-        <RyzeDesignScaleLayer enabled scale={overviewScale} canvasH={overviewCanvasH} fixed>
+        {/* 태블릿·모바일에서는 숨긴다 — 2560 캔버스 기준 위치라 작은 화면에서는 엉뚱한 곳에 그려진다. */}
+        {!compact && <RyzeDesignScaleLayer enabled scale={overviewScale} canvasH={overviewCanvasH} fixed>
           <RyzeScrollProgress
             color={RYZE_INK}
             thumbColor={RYZE_INK}
             style={{ left: (getRyzeAiWorkflowRightEdge(document.documentElement.clientWidth) + 24) / overviewScale }}
           />
           <RyzeAiWorkflowToc />
-        </RyzeDesignScaleLayer>
+        </RyzeDesignScaleLayer>}
         <RyzeNextLink
           kicker={`Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}`}
           label={RYZE_CARD_COPY[idx + 1].title}

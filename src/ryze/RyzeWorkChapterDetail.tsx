@@ -10,7 +10,7 @@ import { RYZE_GALLERY_TOC, RyzeWorkGallery, getRyzeGalleryBg, prefetchRyzeGaller
 import { RYZE_TITLE_FONT_CSS } from './RyzeProjectsSection';
 import { createRyzeWheelGate, getImageUrl, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeMusicToggleWithLabel, RyzeNextLink, RyzeScrollProgress, useRyzeDesignMetrics, prefetchRyzeImages } from './shared';
 
-const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
+export const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
   { slug: 'planning', title: 'Planning' },
   { slug: 'brand-design', title: 'Brand & Visuals' },
   { slug: 'content-design', title: 'Content Design' },
@@ -22,13 +22,13 @@ const RYZE_WORK_CHAPTERS: { slug: string; title: string }[] = [
 // 갖추고, 나머지 챕터는 콘텐츠가 채워지기 전까지 페이지 제목 하나만 보여준다.
 // 챕터 끝의 Next 링크 — 챕터 순서대로 이어지고, 마지막 챕터(Content)는 다음 카드(No 03)로 넘어간다.
 // 목적지·문구를 바꾸고 싶으면 이 표만 고치면 된다.
-const RYZE_WORK_CHAPTER_NEXT: Record<string, { kicker: string; label: string; to: string }> = {
+export const RYZE_WORK_CHAPTER_NEXT: Record<string, { kicker: string; label: string; to: string }> = {
   planning: { kicker: 'Next Chapter — 02 / 03', label: 'Brand & Visuals', to: '/projects/2/brand-design' },
   'brand-design': { kicker: 'Next Chapter — 03 / 03', label: 'Content Design', to: '/projects/2/content-design' },
   'content-design': { kicker: 'Next — No 03 The Method', label: 'AI Workflow Deep-dive', to: '/projects/3' },
 };
 
-const RYZE_WORK_CHAPTER_TOC: Record<string, string[]> = {
+export const RYZE_WORK_CHAPTER_TOC: Record<string, string[]> = {
   planning: ['문제 정의', '페르소나 & 저니맵', '비즈니스 모델', '프로덕트 로드맵'],
 };
 
@@ -366,7 +366,7 @@ const RyzeLeadershipQuoteCard: React.FC<{ ink: string }> = ({ ink }) => (
 // 그래프 하나"인 카드형 그리드를 만든다. 박스 색은 페이지 배경(#F9FAFB, 쿨톤)과 어울리는
 // 쿨톤 회색(#E7E9EC)으로 맞춘다 — 예전 배경이 #F5F5F0(웜톤)일 때 맞춰뒀던 #DFDFDC(마찬가지로
 // 웜톤)를 그대로 두면, 쿨톤 배경 위에서 누렇게 들떠 보인다.
-const RyzeChartCard: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
+export const RyzeChartCard: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
   <div
     className={`rounded-xl p-6 flex items-center justify-center overflow-hidden ${className}`}
     style={{ backgroundColor: '#E7E9EC' }}
@@ -378,7 +378,7 @@ const RyzeChartCard: React.FC<{ className?: string; children: React.ReactNode }>
 // 비즈니스 모델 캔버스(9블록) 데이터 — 사용자가 준 레퍼런스 표의 텍스트를 그대로 옮겼다.
 // lines(항목을 줄마다 나열)와 paragraph(한 덩어리 줄글) 중 하나만 쓰고, footnote는 더 옅은
 // 톤의 보충 설명(가치 제안/고객 세그먼트에만 있음).
-const RYZE_BMC_BLOCKS: { title: string; lines?: string[]; paragraph?: string; footnote?: string }[] = [
+export const RYZE_BMC_BLOCKS: { title: string; lines?: string[]; paragraph?: string; footnote?: string }[] = [
   {
     title: '핵심 파트너십',
     lines: ['패브릭 · 원단 공급업체', '메탈릭 하드웨어 제작 업체', '패션위크·아트페어 주최측', '물류 · 풀필먼트 업체'],
@@ -453,7 +453,7 @@ const RyzeBmcCard: React.FC<{
 // 프로덕트 로드맵(NOW/NEXT/LATER) 데이터 — 피그마 레퍼런스(node 2900:486)의 텍스트를 그대로
 // 옮겼다. bullets의 note는 본문과 이어 붙는 옅은 톤 괄호 설명(예: "(아이덴티티·세계관)")이라
 // 텍스트에서 분리해뒀다 — RyzeRoadmapColumn에서 dim 처리해 이어 붙인다.
-const RYZE_ROADMAP_COLUMNS: {
+export const RYZE_ROADMAP_COLUMNS: {
   title: string;
   goal: string;
   feasibility: string;
@@ -506,7 +506,7 @@ const RYZE_ROADMAP_COLUMNS: {
 const RYZE_ROADMAP_ARRIVAL_AMOUNT = 0.9;
 const RYZE_ROADMAP_ARRIVAL_DELAY = 0.1;
 
-const RYZE_ROADMAP_KEY_ASSUMPTIONS = [
+export const RYZE_ROADMAP_KEY_ASSUMPTIONS = [
   '코어 타겟은 온라인보다 오프라인 경험에 더 반응할 것이라 가정',
   '진입 라인이 있어야 코어 라인의 구매 장벽을 완충할 것이라 가정',
   '채널 검증(NEXT) 없이 카테고리로부터 확장하면 브랜드 시그니처가 희석될 리스크가 있다고 가정',
@@ -564,6 +564,57 @@ const RyzeRoadmapColumn: React.FC<{
     </div>
   </motion.div>
 );
+
+// Planning "문제 정의" 5개 화면의 글(제목·출처·본문·출처 목록·인용) — PC 화면(RyzePlanningTextColumn)과
+// 태블릿·모바일 화면(RyzePlanningCompact.tsx)이 같은 내용을 쓴다. 문구는 여기만 고치면 양쪽에 함께 반영된다.
+export const RYZE_PLANNING_PROBLEM_TEXTS: { title: string; subtitle?: string; paragraphs: string[]; sources?: string[]; quote?: string }[] = [
+  {
+    title: '트렌드 자체는 "파워 드레싱"으로 확실히 돌아오고 있다.',
+    subtitle: "Pinterest Predicts 2026 — Glamoratti",
+    paragraphs: [
+    "핀터레스트가 매년 발표하는 연간 트렌드 예측 리포트에서 두툼한 벨트 +65%, 헐렁한 정장 +90%, 하이칼라 재킷 +60%, 금색 커프+ 50%, 80년대 럭셔리 +225%의 핀터레스트의 자체 검색 통계를 발표하며, 어깨선이 강조된 맞춤 정장이 더 커지고 액세서리는 더 굵고 대담해지는 1980년대의 '파워 드레싱(Power Dressing)'의 패션 트렌드가 2026년의 트렌드일 것임을 시사하고 있으며, 이 유행을 MZ세대가 주도한다는 발표였습니다.",
+    "가장 신뢰도 높은 패션 업계 전문지로 꼽히는 'WWD(Women's Wear Daily)' 또한 핀터레스트의 예측리포트를 자체 검증 후 보도했습니다. 단순한 소셜 플랫폼의 트렌드 예측이 아닌, 업계 전문가들이 실제로 주목할 만한 신호로서 해석할 수 있습니다.",
+    ],
+    sources: [
+    'Pinterest Predicts 2026 — Glamoratti',
+    'WWD, "Cool Blue Hues, Paleontologist Aesthetic ..."',
+    ],
+  },
+  {
+    title: "파워 드레싱(Power Dressing)",
+    paragraphs: [
+    "1980년대 여성들의 사회적 지위가 높아지기 시작한 시점으로, 무채색 또는 저명도 정장 스타일과 오피스룩이 유행했고, 여성들도 남성이 주로 입던 조끼 · 재킷을 입고 넥타이와 로퍼를 신는 게 특징이었으며, 슈트와 어깨 패드 같은 강한 실루엣을 통해 권위와 전문성을 시각화하는 스타일이었습니다.",
+    "여성들이 대거 기업/금융권에 진출하던 시기이며, 남성 중심 직장 문화 속에서 옷을 통해 전문성과 입지를 획득하려던 사회적 배경이 이 스타일의 근본 동기였습니다.",
+    ],
+  },
+  {
+    title: "여성 리더십의 구조적 한계",
+    paragraphs: [
+    "트렌드의 반복은 시대적 조건의 반영입니다. 40년 전 존재감을 증명하던 '파워 드레싱'의 재부상은, 그 실루엣이 해소하던 심리적 기제가 여전히 유효하다는 신호입니다.",
+    "데이터를 보면 흥미로운 지점이 발견됩니다. 여성 고용률은 62.1%로 역대 최고를 기록했지만, 여성 임원 비율은 여전히 6.5%에 머뭅니다. 직장 내 여성의 지위와 기회를 종합적으로 평가하는 국제 비교 지수인 '유리천장지수'에서도, 한국은 2025년 처음으로 12년 연속 꼴찌를 벗어났지만 여전히 OECD 29개국 중 28위에 그칩니다.",
+    "즉, 여성의 노동시장 참여는 크게 늘었으나, 조직 내 주도적 역할을 하는 위치는 여전히 좁은 문이었습니다. 이 격차는 여성의 역량이나 성과가 낮아서가 아닙니다. 국내 리더십 연구들은 이를 여성 리더십에 대한 뿌리 깊은 사회적 고정관념의 결과로 설명합니다. 리더는 이래야 한다는 기준 자체가 '여성적인 것'과는 거리가 멀게 설정되어 있어, 실력과 무관하게 승진과 인정에서 밀려나게 만든다는 연구입니다. 실제로 승진 사다리를 오를수록 그 격차는 더 벌어집니다. 차장급에서 여성 비율은 이미 남성에 못 미치고, 임원급 증가율은 남성이 150%인 동안 여성은 20%에 그쳤습니다. 그 결과, 능력만큼의 자리를 갖추지 못한 이들이 늘어났습니다.",
+    ],
+    quote: "해당 분석은 특정 성별의 우열이 아닌, 실제 데이터로 측정된\n시장 세그먼트에 대한 관찰입니다.",
+  },
+  {
+    title: "상징적 소비",
+    paragraphs: [
+    "이처럼 '되고 싶은 위치'와 '현재의 위치' 사이에 격차가 존재할 때, 소비자행동학은 흥미로운 지점을 관찰해왔습니다. 그 간극을 종종 상징적 소비를 통해 해소한다는 점이 보고되며 — 이를 보상소비(compensatory consumption)라 부릅니다. 특히 권위(authority)는 이 격차가 가장 빈번히 발생하는 영역 중 하나로 꼽히며, 지위를 표현하는 상징적 소비가 그 해소 수단이 됩니다.",
+    '실제로 최근 패션 소비 시장에서도 이와 공명하는 변화가 관측됩니다. 절제된 미니멀리즘(quiet luxury) 이후, 맥시멀리스트 액세서리에 대한 관심은 2025년 4분기에만 100% 이상 급증했습니다. 업계는 이 변화를 "침묵하는 옷차림은 더 이상 세련되지 않다"는 방향으로의 전환으로 해석합니다. 이전의 소비자행동학 이론에 비추어 보면, 이는 존재감과 지위를 스스로 표현하려는 상징적 소비 심리가 시장 데이터로 나타난 사례로 읽을 수 있습니다.',
+    ],
+    sources: [
+    'EntertainLens, "The End of Quiet Luxury and the Rise of Maximalism"',
+    ],
+  },
+  {
+    title: "The Dawn of RYZE.",
+    paragraphs: [
+    "다만 이 표현은 단순한 복고가 아니어야 합니다. 1980년대의 파워 드레싱을 그대로 재현하는 것은 과거로의 회귀일 뿐입니다. RYZE가 지향하는 건 '그때처럼'이 아니라 '지금의 방식으로' 존재감을 드러내는 언어입니다. 이 지점에서 메탈릭 디테일, 조각적 실루엣 같은 미래지향적 요소를 더한 세련된 시크함을 선택합니다. 과거의 스타일 문법을 오늘의 감각으로 다시 쓰는 방식입니다.",
+    "그리고 이 방향에는 아직 뚜렷한 선점자가 없습니다. 오피스웨어는 재해석 초기 단계에 머물러 있고, 여성 하이엔드 포멀웨어 시장에서도 이 지점을 본격적으로 선점한 브랜드는 없습니다.",
+    "RYZE는 인식의 격차와, 그 격차를 해소하려는 상징적 소비 심리, 그리고 아직 충족되지 않은 시장의 교차점에서 출발하며, 성별과 배경을 넘어서 모두가 RYZE를 통해 각자만의 고유한 아우라를 완성하고, 주체적인 삶의 영감을 마주하도록 돕습니다.",
+    ],
+  },
+];
 
 // Planning "문제 정의" 5개 화면(파워드레싱 인트로/설명, 여성 리더십, 상징적 소비, The Dawn of
 // RYZE.)이 전부 재사용하는 좌측 텍스트 컬럼 — 화면마다 사진/차트/캐러셀 등 우측(또는 배경)
@@ -673,7 +724,7 @@ const useRyzeImgLoaded = () => {
 // Planning 사진들 — 화면 순서대로(앞 화면 사진이 먼저 오도록). 챕터 목록(엘리베이터)이나 Work 인트로가
 // 시작될 때 미리 받아 두면 챕터를 열었을 때 사진이 바로 보인다. 앞 두 장(첫 화면)은 디코딩까지, 나머지는
 // 한가할 때 한 장씩 받는다.
-const RYZE_PLANNING_IMAGES = [
+export const RYZE_PLANNING_IMAGES = [
   'RYZE/planning-hero.webp',
   'RYZE/hf_20260908_100649_3cf2df40-7505-4102-a14d-862a97a17df5.webp',
   'RYZE/KakaoTalk_20260908_204629907.webp',
@@ -737,14 +788,14 @@ const RyzePlanningPhotoVisual: React.FC<{ src: string; heightPad?: number; loadi
 // 바뀌는 state를 여러 개 들고 있는데, 그때마다 이미 다 그려진 차트 4개까지 매번 다시
 // 렌더링될 이유가 없다 — 네 컴포넌트 모두 항상 같은 리터럴 문자열(ink="#0A0A0A")만
 // 받으므로 memo로 그 불필요한 리렌더를 건너뛴다.
-const RyzeStatBarChartMemo = React.memo(RyzeStatBarChart);
-const RyzeGlassCeilingChartMemo = React.memo(RyzeGlassCeilingChart);
-const RyzePromotionGapChartMemo = React.memo(RyzePromotionGapChart);
+export const RyzeStatBarChartMemo = React.memo(RyzeStatBarChart);
+export const RyzeGlassCeilingChartMemo = React.memo(RyzeGlassCeilingChart);
+export const RyzePromotionGapChartMemo = React.memo(RyzePromotionGapChart);
 const RyzeLeadershipQuoteCardMemo = React.memo(RyzeLeadershipQuoteCard);
 
 // Planning 여섯 번째 화면(페르소나 & 저니맵)용 더미 데이터 — 앞선 리서치(파워 드레싱 재부상,
 // 여성 리더십의 구조적 한계)에서 자연스럽게 이어지는 가상의 타깃 페르소나 한 명.
-const RYZE_PERSONA = {
+export const RYZE_PERSONA = {
   nameKo: '강혜인',
   nameEn: 'Hyein Kang',
   age: '34Y',
@@ -962,7 +1013,7 @@ const JOURNEY2_LABEL_LINE_GAP: Record<string, { left: number; top: number; width
 // 저니맵 원(1~6) 클릭 시 사진 위에 뜨는 상세 콘텐츠 — 사용자가 준 AIDA 표(인지/관심/탐색/
 // 구매/경험/재구매 6단계, Action/Feeling/Touchpoint)를 그대로 옮겼다. 4번(구매)·5번(경험)은
 // 표에 Touchpoint 칸이 비어 있어 빈 문자열로 둔다.
-const RYZE_JOURNEY2_OVERLAY: Record<string, { koLabel: string; enLabel: string; action: string; feeling: string; touchpoint: string }> = {
+export const RYZE_JOURNEY2_OVERLAY: Record<string, { koLabel: string; enLabel: string; action: string; feeling: string; touchpoint: string }> = {
   '1': {
     koLabel: '인지', enLabel: 'Awareness',
     action: '패션위크/아트페어에서 RYZE 착장을 목격',
@@ -1109,7 +1160,7 @@ function useRyzeActiveSection(sectionCount: number, designScale: number = 0): nu
 // 둔다. dark: 이 사진의 우상단(카운터 배지가 놓이는 자리) 영역이 어두운 톤인지 여부 —
 // 어두우면 배지 글자를 밝은 색(#F9FAFB)으로, 밝으면 어두운 색(#0A0A0A)으로 반전해 항상
 // 사진 위에서 또렷이 읽히게 한다.
-const RYZE_DAWN_IMAGES: { src: string; dark: boolean }[] = [
+export const RYZE_DAWN_IMAGES: { src: string; dark: boolean }[] = [
   { src: 'RYZE/KakaoTalk_20260908_231704246.webp', dark: true },
   { src: 'RYZE/KakaoTalk_20260909_011001610.webp', dark: false },
 ];
@@ -1411,16 +1462,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
       {isPlanning && (
         <RyzePlanningTextColumn
           ink={ink}
-          title='트렌드 자체는 "파워 드레싱"으로 확실히 돌아오고 있다.'
-          subtitle="Pinterest Predicts 2026 — Glamoratti"
-          paragraphs={[
-            "핀터레스트가 매년 발표하는 연간 트렌드 예측 리포트에서 두툼한 벨트 +65%, 헐렁한 정장 +90%, 하이칼라 재킷 +60%, 금색 커프+ 50%, 80년대 럭셔리 +225%의 핀터레스트의 자체 검색 통계를 발표하며, 어깨선이 강조된 맞춤 정장이 더 커지고 액세서리는 더 굵고 대담해지는 1980년대의 '파워 드레싱(Power Dressing)'의 패션 트렌드가 2026년의 트렌드일 것임을 시사하고 있으며, 이 유행을 MZ세대가 주도한다는 발표였습니다.",
-            "가장 신뢰도 높은 패션 업계 전문지로 꼽히는 'WWD(Women's Wear Daily)' 또한 핀터레스트의 예측리포트를 자체 검증 후 보도했습니다. 단순한 소셜 플랫폼의 트렌드 예측이 아닌, 업계 전문가들이 실제로 주목할 만한 신호로서 해석할 수 있습니다.",
-          ]}
-          sources={[
-            'Pinterest Predicts 2026 — Glamoratti',
-            'WWD, "Cool Blue Hues, Paleontologist Aesthetic ..."',
-          ]}
+          {...RYZE_PLANNING_PROBLEM_TEXTS[0]}
         />
       )}
       {/* Planning은 위쪽 라벨(PLANNING/문제 정의)로 구성이 바뀌어 가운데 자리표시자 문구가
@@ -1467,11 +1509,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
           <RyzePlanningPhotoVisual src="RYZE/hf_20260908_100649_3cf2df40-7505-4102-a14d-862a97a17df5.webp" loading="lazy" />
           <RyzePlanningTextColumn
             ink={ink}
-            title="파워 드레싱(Power Dressing)"
-            paragraphs={[
-              "1980년대 여성들의 사회적 지위가 높아지기 시작한 시점으로, 무채색 또는 저명도 정장 스타일과 오피스룩이 유행했고, 여성들도 남성이 주로 입던 조끼 · 재킷을 입고 넥타이와 로퍼를 신는 게 특징이었으며, 슈트와 어깨 패드 같은 강한 실루엣을 통해 권위와 전문성을 시각화하는 스타일이었습니다.",
-              "여성들이 대거 기업/금융권에 진출하던 시기이며, 남성 중심 직장 문화 속에서 옷을 통해 전문성과 입지를 획득하려던 사회적 배경이 이 스타일의 근본 동기였습니다.",
-            ]}
+            {...RYZE_PLANNING_PROBLEM_TEXTS[1]}
           />
         </RyzePlanningScreen>
       )}
@@ -1518,13 +1556,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
           </motion.div>
           <RyzePlanningTextColumn
             ink={ink}
-            title="여성 리더십의 구조적 한계"
-            paragraphs={[
-              "트렌드의 반복은 시대적 조건의 반영입니다. 40년 전 존재감을 증명하던 '파워 드레싱'의 재부상은, 그 실루엣이 해소하던 심리적 기제가 여전히 유효하다는 신호입니다.",
-              "데이터를 보면 흥미로운 지점이 발견됩니다. 여성 고용률은 62.1%로 역대 최고를 기록했지만, 여성 임원 비율은 여전히 6.5%에 머뭅니다. 직장 내 여성의 지위와 기회를 종합적으로 평가하는 국제 비교 지수인 '유리천장지수'에서도, 한국은 2025년 처음으로 12년 연속 꼴찌를 벗어났지만 여전히 OECD 29개국 중 28위에 그칩니다.",
-              "즉, 여성의 노동시장 참여는 크게 늘었으나, 조직 내 주도적 역할을 하는 위치는 여전히 좁은 문이었습니다. 이 격차는 여성의 역량이나 성과가 낮아서가 아닙니다. 국내 리더십 연구들은 이를 여성 리더십에 대한 뿌리 깊은 사회적 고정관념의 결과로 설명합니다. 리더는 이래야 한다는 기준 자체가 '여성적인 것'과는 거리가 멀게 설정되어 있어, 실력과 무관하게 승진과 인정에서 밀려나게 만든다는 연구입니다. 실제로 승진 사다리를 오를수록 그 격차는 더 벌어집니다. 차장급에서 여성 비율은 이미 남성에 못 미치고, 임원급 증가율은 남성이 150%인 동안 여성은 20%에 그쳤습니다. 그 결과, 능력만큼의 자리를 갖추지 못한 이들이 늘어났습니다.",
-            ]}
-            quote={"해당 분석은 특정 성별의 우열이 아닌, 실제 데이터로 측정된\n시장 세그먼트에 대한 관찰입니다."}
+            {...RYZE_PLANNING_PROBLEM_TEXTS[2]}
           />
         </RyzePlanningScreen>
       )}
@@ -1534,14 +1566,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
           <RyzePlanningPhotoVisual src="RYZE/KakaoTalk_20260908_204629907.webp" heightPad={6} loading="lazy" />
           <RyzePlanningTextColumn
             ink={ink}
-            title="상징적 소비"
-            paragraphs={[
-              "이처럼 '되고 싶은 위치'와 '현재의 위치' 사이에 격차가 존재할 때, 소비자행동학은 흥미로운 지점을 관찰해왔습니다. 그 간극을 종종 상징적 소비를 통해 해소한다는 점이 보고되며 — 이를 보상소비(compensatory consumption)라 부릅니다. 특히 권위(authority)는 이 격차가 가장 빈번히 발생하는 영역 중 하나로 꼽히며, 지위를 표현하는 상징적 소비가 그 해소 수단이 됩니다.",
-              '실제로 최근 패션 소비 시장에서도 이와 공명하는 변화가 관측됩니다. 절제된 미니멀리즘(quiet luxury) 이후, 맥시멀리스트 액세서리에 대한 관심은 2025년 4분기에만 100% 이상 급증했습니다. 업계는 이 변화를 "침묵하는 옷차림은 더 이상 세련되지 않다"는 방향으로의 전환으로 해석합니다. 이전의 소비자행동학 이론에 비추어 보면, 이는 존재감과 지위를 스스로 표현하려는 상징적 소비 심리가 시장 데이터로 나타난 사례로 읽을 수 있습니다.',
-            ]}
-            sources={[
-              'EntertainLens, "The End of Quiet Luxury and the Rise of Maximalism"',
-            ]}
+            {...RYZE_PLANNING_PROBLEM_TEXTS[3]}
           />
         </RyzePlanningScreen>
       )}
@@ -1635,12 +1660,7 @@ const RyzeWorkChapterDetail: React.FC = () => {
           </div>
           <RyzePlanningTextColumn
             ink={ink}
-            title="The Dawn of RYZE."
-            paragraphs={[
-              "다만 이 표현은 단순한 복고가 아니어야 합니다. 1980년대의 파워 드레싱을 그대로 재현하는 것은 과거로의 회귀일 뿐입니다. RYZE가 지향하는 건 '그때처럼'이 아니라 '지금의 방식으로' 존재감을 드러내는 언어입니다. 이 지점에서 메탈릭 디테일, 조각적 실루엣 같은 미래지향적 요소를 더한 세련된 시크함을 선택합니다. 과거의 스타일 문법을 오늘의 감각으로 다시 쓰는 방식입니다.",
-              "그리고 이 방향에는 아직 뚜렷한 선점자가 없습니다. 오피스웨어는 재해석 초기 단계에 머물러 있고, 여성 하이엔드 포멀웨어 시장에서도 이 지점을 본격적으로 선점한 브랜드는 없습니다.",
-              "RYZE는 인식의 격차와, 그 격차를 해소하려는 상징적 소비 심리, 그리고 아직 충족되지 않은 시장의 교차점에서 출발하며, 성별과 배경을 넘어서 모두가 RYZE를 통해 각자만의 고유한 아우라를 완성하고, 주체적인 삶의 영감을 마주하도록 돕습니다.",
-            ]}
+            {...RYZE_PLANNING_PROBLEM_TEXTS[4]}
           />
         </RyzePlanningScreen>
       )}

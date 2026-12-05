@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { duckRyzeBgmForVideo, fadeRyzeAudio, getImageUrl, isRyzeImagePrefetched, prefetchRyzeImage, runWhenRyzeIdle, unduckRyzeBgm } from './shared';
+import { duckRyzeBgmForVideo, fadeRyzeAudio, getImageUrl, isRyzeImagePrefetched, prefetchRyzeImage, runWhenRyzeIdle, unduckRyzeBgm, useRyzeCompact } from './shared';
 
 // 작업물 갤러리가 있는 챕터(Brand & Visuals, Content Design)가 같이 쓰는 갤러리 — 챕터별로 폴더와
 // 파일 목록만 다르고 레이아웃은 같다. 양옆 여백(대지) 색은 챕터 페이지 배경과 같아야 경계가 안
@@ -456,8 +456,10 @@ const GalleryWarmVideo: React.FC<{ id?: string; src: string; poster?: string; as
 export const RyzeWorkGallery: React.FC<{ slug: string }> = ({ slug }) => {
   const gallery = GALLERIES[slug];
   useRyzeGalleryPrefetchRest(slug);
+  // 1279px 이하(태블릿·모바일)에서는 양옆 16px만 남기고 화면 폭을 거의 다 쓴다. PC 폭 공식은 그대로.
+  const compact = useRyzeCompact();
   if (!gallery) return null;
-  const colWidth = `min(${gallery.widthPct}%, ${gallery.maxPx}px)`;
+  const colWidth = compact ? 'calc(100% - 32px)' : `min(${gallery.widthPct}%, ${gallery.maxPx}px)`;
   const shadow = '0 0 10px 0 rgba(0,0,0,0.6), 0 0 3px 0 rgba(0,0,0,0.7)';
   return (
     <div className="w-full flex flex-col items-center pt-24 md:pt-28 pb-32" style={{ backgroundColor: gallery.bg }}>

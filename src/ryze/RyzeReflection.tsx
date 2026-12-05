@@ -11,7 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RevealUp, RYZE_FONT, RyzeDesignScaleLayer, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RevealUp, RYZE_FONT, RyzeDesignScaleLayer, useRyzeCompact, useRyzeDesignMetrics } from './shared';
 
 // ─── 수정하기 쉬운 값들 (2560px 디자인 캔버스 기준) ───────────────────────────────
 export const RYZE_REFLECTION_IMAGE = 'RYZE/reflection/with-ai.webp';
@@ -45,7 +45,7 @@ const RYZE_REFLECTION_SECTIONS: { heading: string; lines: string[] }[] = [
   {
     heading: '2. 좋은 결과물은 명확한 정의에서 시작된다',
     lines: [
-      'AI는 주어진 지시의 범위 안에서만 정확하게 작동합니다. 정의가 모호하면, 결과물 역시 모호해질 수밖에 없습니다.',
+      'AI는 주어진 지시의 범위 안에서만 정확하게 작동합니다. 정의가 모호하면 결과물 역시 모호해질 수밖에 없습니다.',
       '디자인 원리와 사용자 이해를 바탕으로 목표와 기준을 먼저 설정하고, 이를 AI가 이해할 수 있는 언어로 구체화하는 것.',
       "이것이 'AI와 함께 일하는' 디자이너의 출발점입니다.",
     ],
@@ -55,7 +55,7 @@ const RYZE_REFLECTION_SECTIONS: { heading: string; lines: string[] }[] = [
     lines: [
       'AI의 결과물은 외형적 완성도가 높더라도, 그것이 곧 좋은 디자인을 의미하지는 않습니다.',
       '결과물이 의도에 부합하는지 검수하고, 최적의 안을 선택하며, 그 근거를 설명하는 일은 여전히 사람의 영역입니다.',
-      '결국 명확히 정의하고, 정확히 지시하며, 올바르게 판단하는 힘이 현시대 디자이너에게 요구되는 가장 본질적인 기본기라고 생각합니다.',
+      '명확히 정의하고, 정확히 지시하며, 올바르게 판단하는 힘이 현시대 디자이너에게 요구되는 가장 본질적인 기본기라고 생각합니다.',
     ],
   },
 ];
@@ -64,12 +64,83 @@ const LINE_STEP = 0.06;
 // 한 줄이 다 올라오는 데 걸리는 시간(초) — shared.tsx RevealUp의 duration과 같아야 한다.
 const LINE_DURATION = 0.7;
 
-export const RyzeReflection: React.FC<{
+type RyzeReflectionProps = {
   instant?: boolean;          // true면 리빌 없이 처음부터 다 나타난 상태로 그린다
   revealDelay?: number;       // 마운트 후 리빌을 시작하기까지(초)
   onBack: () => void;
   onRevealDone?: () => void;  // 마지막 줄까지 다 올라왔을 때
-}> = ({ instant = false, revealDelay = 0.2, onBack, onRevealDone }) => {
+};
+
+// 화면 폭에 따라 PC 화면(RyzeReflectionDesktop, 기존 그대로)과 태블릿·모바일 화면(RyzeReflectionCompact) 중 하나를 그린다.
+export const RyzeReflection: React.FC<RyzeReflectionProps> = (props) =>
+  useRyzeCompact() ? <RyzeReflectionCompact {...props} /> : <RyzeReflectionDesktop {...props} />;
+
+// ─── 태블릿·모바일 (1279px 이하) ────────────────────────────────────────────────────
+// 2560 캔버스를 쓰지 않고 사진 → 제목 → 소제목/본문을 세로로 쌓는다. 본문은 PC처럼 줄을 직접 나누지
+// 않고 화면 폭에 맞춰 자동 줄바꿈한다(PC용 줄 목록을 한 문단으로 이어 붙여 쓴다).
+// 태블릿(768px 이상)에서는 사진을 왼쪽, 글을 오른쪽에 두는 2단으로 바뀐다.
+const COMPACT_FADE = { duration: 0.7, ease: [0.16, 1, 0.3, 1] as const };
+const RyzeReflectionCompact: React.FC<RyzeReflectionProps> = ({ instant = false, revealDelay = 0.2, onBack, onRevealDone }) => {
+  const [revealed, setRevealed] = useState(instant);
+  const onRevealDoneRef = useRef(onRevealDone);
+  onRevealDoneRef.current = onRevealDone;
+  useEffect(() => {
+    if (instant) return;
+    const t = window.setTimeout(() => setRevealed(true), revealDelay * 1000);
+    const done = window.setTimeout(() => onRevealDoneRef.current?.(), (revealDelay + 1.2) * 1000);
+    return () => { window.clearTimeout(t); window.clearTimeout(done); };
+  }, [instant, revealDelay]);
+  const fade = (i: number) => ({
+    initial: instant ? false : { opacity: 0, y: 16 },
+    animate: revealed ? { opacity: 1, y: 0 } : undefined,
+    transition: { ...COMPACT_FADE, delay: instant ? 0 : i * 0.08 },
+  });
+
+  return (
+    <section
+      className="relative w-full min-h-full md:min-h-screen md:flex"
+      style={{ backgroundColor: RYZE_REFLECTION_BG, color: RYZE_REFLECTION_INK, fontFamily: RYZE_FONT }}
+    >
+      {/* 사진 — 모바일은 위쪽 전체 폭, 태블릿은 왼쪽 40% 고정 */}
+      <div className="relative w-full aspect-[4/5] md:aspect-auto md:w-[40%] md:sticky md:top-0 md:h-screen overflow-hidden shrink-0">
+        <img
+          src={getImageUrl(RYZE_REFLECTION_IMAGE)}
+          alt="AI와 함께 일하는 디자이너"
+          draggable={false}
+          className="absolute object-cover pointer-events-none select-none"
+          style={{ left: -1, top: -1, width: 'calc(100% + 2px)', height: 'calc(100% + 2px)' }}
+        />
+        <span className="absolute left-5 top-5 text-xs font-bold uppercase tracking-widest text-white mix-blend-difference">
+          Reflection
+        </span>
+      </div>
+
+      {/* 글 — 아래 고정된 "Back to RYZE" 버튼에 가리지 않게 아래 여백을 넉넉히 둔다 */}
+      <div className="px-6 pt-10 pb-36 md:px-12 md:pt-24 md:flex-1 md:max-w-[720px]">
+        <motion.h2 {...fade(0)} className="text-[22px] md:text-[26px] font-bold leading-[1.35]" style={{ letterSpacing: '-0.28px', wordBreak: 'keep-all' }}>
+          {RYZE_REFLECTION_TITLE}
+        </motion.h2>
+        {RYZE_REFLECTION_SECTIONS.map((s, i) => (
+          <motion.div key={i} {...fade(i + 1)} className="mt-10 md:mt-12">
+            <h3 className="text-[16px] md:text-[18px] font-bold leading-[1.6]" style={{ wordBreak: 'keep-all' }}>{s.heading}</h3>
+            <p className="mt-4 text-[15px] md:text-[16px] leading-[1.75]" style={{ opacity: 0.75, wordBreak: 'keep-all' }}>
+              {s.lines.join(' ')}
+            </p>
+          </motion.div>
+        ))}
+        <button
+          onClick={onBack}
+          className="group cursor-pointer mt-14 text-xs uppercase tracking-widest font-semibold opacity-70 hover:opacity-100 flex items-center gap-2"
+        >
+          <ArrowRight className="w-4 h-4 rotate-180" /> Back to Main
+        </button>
+      </div>
+    </section>
+  );
+};
+
+// ─── PC (1280px 이상) — 기존 화면 그대로 ──────────────────────────────────────────────
+const RyzeReflectionDesktop: React.FC<RyzeReflectionProps> = ({ instant = false, revealDelay = 0.2, onBack, onRevealDone }) => {
   const { scale, canvasH } = useRyzeDesignMetrics(true);
   const [revealed, setRevealed] = useState(instant);
   const [imgLoaded, setImgLoaded] = useState(false);

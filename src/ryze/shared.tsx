@@ -75,6 +75,26 @@ export const RYZE_DESIGN_MIN_SCALE = 1440 / RYZE_DESIGN_W;
 // 글자가 과도하게 확대되어 오히려 어색해 보인다.
 export const RYZE_DESIGN_MAX_SCALE = 1;
 
+// ─── 반응형(태블릿·모바일) 분기 ─────────────────────────────────────────────────────
+// RYZE는 PC(2560 캔버스 축소) 화면이 메인이다. 화면 폭이 이 값 이상이면 기존 PC 화면을 "그대로"
+// 그리고, 그보다 좁을 때만 화면마다 따로 만든 세로 배치(…Compact 컴포넌트)를 그린다.
+// 분기는 항상 "바깥 래퍼에서 PC 컴포넌트와 Compact 컴포넌트 중 하나를 고르는" 방식으로만 한다 —
+// PC 컴포넌트 내부 코드에는 손대지 않아야 PC 화면이 깨질 위험이 없다.
+export const RYZE_COMPACT_MAX_W = 1279; // 이 폭(px) 이하 = 태블릿·모바일
+const RYZE_COMPACT_QUERY = `(max-width: ${RYZE_COMPACT_MAX_W}px)`;
+export function useRyzeCompact(): boolean {
+  const get = () => typeof window !== 'undefined' && window.matchMedia(RYZE_COMPACT_QUERY).matches;
+  const [compact, setCompact] = useState(get);
+  useEffect(() => {
+    const mq = window.matchMedia(RYZE_COMPACT_QUERY);
+    const onChange = () => setCompact(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return compact;
+}
+
 export function useRyzeDesignMetrics(enabled: boolean): { scale: number; canvasH: number } {
   const compute = () => {
     if (typeof window === 'undefined') return { scale: 1, canvasH: 1440 };
