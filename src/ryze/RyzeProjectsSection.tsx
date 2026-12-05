@@ -75,7 +75,7 @@ export const RYZE_CARD_COPY: { title: string; desc: string }[] = [
   { title: 'Overview', desc: 'Before the work reveals itself in detail, a brief overview — the purpose, the scope, the essentials' },
   { title: 'Work', desc: 'Planning, brand, product, and content, the work that shaped RYZE from the start' },
   { title: 'AI Workflow Deep-dive', desc: 'An inside look at how AI was integrated into every part of the workflow' },
-  { title: 'Outcome / Reflection', desc: 'Where the project lands, with its outcomes, its limits, and what was learned' },
+  { title: 'REFLECTION', desc: 'Where the project lands, with its outcomes, its limits, and what was learned' },
 ];
 // 카드 우상단 라벨 — SS26 — RYZE ARCHIVE 문구와 동일한 폰트(Satoshi)·크기(RYZE_TITLE_FONT_CSS)
 const RYZE_CARD_LABELS = [
