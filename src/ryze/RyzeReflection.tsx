@@ -143,7 +143,13 @@ const RyzeReflectionCompact: React.FC<RyzeReflectionProps> = ({ instant = false,
 const RyzeReflectionDesktop: React.FC<RyzeReflectionProps> = ({ instant = false, revealDelay = 0.2, onBack, onRevealDone }) => {
   const { scale, canvasH } = useRyzeDesignMetrics(true);
   const [revealed, setRevealed] = useState(instant);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  // 사진이 이미 받아져 있으면(슬라이드 패널에서 방금 보여줬거나 미리 받아 둔 경우) 처음부터 보이게 한다 —
+  // false로 시작하면 이미 떠 있던 사진이 다시 0→1로 페이드인되며 깜빡여 보인다.
+  const [imgLoaded, setImgLoaded] = useState(() => {
+    const probe = new Image();
+    probe.src = getImageUrl(RYZE_REFLECTION_IMAGE);
+    return probe.complete && probe.naturalWidth > 0;
+  });
   const imgRef = useCallback((el: HTMLImageElement | null) => {
     if (el?.complete && el.naturalWidth > 0) setImgLoaded(true);
   }, []);
