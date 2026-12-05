@@ -224,8 +224,8 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 파일을 다시 인코딩하지 않으므로 음질 손실이 없다. SHOWROOM은 피크가 -27dB라 1.26배(+2dB)로 키워도
 // 소리가 깨지지(클리핑) 않는다. RUNWAY는 gain만 같은 비율로 올렸다(0.058 → 0.073, +2dB).
 export const RYZE_BGM_TRACKS = [
-  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.26, resumable: true },
-  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway.mp3', gain: 0.073, boost: 1, resumable: false },
+  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.13, resumable: true },
+  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway.mp3', gain: 0.066, boost: 1, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
