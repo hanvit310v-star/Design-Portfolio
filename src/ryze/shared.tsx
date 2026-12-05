@@ -588,9 +588,9 @@ export const markRyzeHeroPlayed = () => {
 // pathname을 관찰해 "RYZE 프로젝트 영역에 있는지"가 바뀔 때만 재생/정지한다.
 export function useRyzeBgm(pathname: string) {
   const isRyzePage = pathname === '/project-new' || pathname.startsWith('/projects/');
-  // 브랜드 & 비주얼 챕터 화면에서만 #2 RUNWAY를 쓴다 — 그 화면에 들어가면 RUNWAY로, 나오면 다시
-  // #1 SHOWROOM으로 돌아간다(그 외 화면의 기본 곡은 SHOWROOM).
-  const isBrandChapter = /^\/projects\/[^/]+\/brand-design$/.test(pathname);
+  // 브랜드 & 비주얼, 콘텐츠 디자인 챕터 화면에서만 #2 RUNWAY를 쓴다 — 그 화면에 들어가면 RUNWAY로,
+  // 나오면 다시 #1 SHOWROOM으로 돌아간다(그 외 화면의 기본 곡은 SHOWROOM).
+  const isBrandChapter = /^\/projects\/[^/]+\/(brand-design|content-design)$/.test(pathname);
   const sectionTrack = isBrandChapter ? 1 : 0;
   const wasRyzePage = useRef(false);
   // 탭이 숨겨지기 직전에 실제로 재생 중이었는지 — 사용자가 토글 버튼으로 직접 정지해둔 상태라면
