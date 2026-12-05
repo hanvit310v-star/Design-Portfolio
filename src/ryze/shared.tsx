@@ -242,10 +242,13 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // "최대 음량"이 이 gain이다.
 // boost — audio.volume은 1을 넘길 수 없어, 1보다 더 키우고 싶을 땐 Web Audio 증폭(GainNode)으로 곱한다.
 // 파일을 다시 인코딩하지 않으므로 음질 손실이 없다. SHOWROOM은 피크가 -27dB라 1.26배(+2dB)로 키워도
-// 소리가 깨지지(클리핑) 않는다. RUNWAY는 gain만 같은 비율로 올렸다(0.058 → 0.073, +2dB).
+// 소리가 깨지지(클리핑) 않는다.
+// RUNWAY — iOS Safari는 audio.volume을 무시하고 항상 1로 틀어서, gain으로 낮추면 아이폰에서만 크게 들렸다.
+// 그래서 파일 자체를 -23.6dB(=기존 gain 0.066배) 낮춘 "RYZE Runway (quiet).mp3"를 쓰고 gain은 1로 둔다.
+// 음량을 더 조절하고 싶으면 원본 "RYZE Runway.mp3"에서 ffmpeg -filter:a "volume=값"으로 다시 만든다.
 export const RYZE_BGM_TRACKS = [
   { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.13, resumable: true },
-  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway.mp3', gain: 0.066, boost: 1, resumable: false },
+  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (quiet).mp3', gain: 1, boost: 1, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
