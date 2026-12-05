@@ -1,7 +1,7 @@
 // RYZE 프로젝트 "Overview"(/projects/2) 및 개별 카드 상세(/projects/:n) 화면 —
 // 인트로 페이지(흰색 3분할), Work 챕터 목록, 카드 상세(엘리베이터 화면).
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { getImageUrl, RevealLines, RevealUp, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeCompact, useRyzeDesignMetrics } from './shared';
@@ -468,7 +468,6 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
 export const RyzeProjectDetail: React.FC = () => {
   const { n } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   // Work로 넘어갈 때도 그리드에서 Work 카드를 누른 것과 똑같이 인트로(1회 재생)를 거친다.
   const runWorkIntro = React.useContext(RyzeWorkIntroContext);
   const idx = Math.max(1, Math.min(RYZE_GRID_COUNT, parseInt(n || '1', 10) || 1)) - 1;
@@ -567,23 +566,21 @@ export const RyzeProjectDetail: React.FC = () => {
     );
   }
 
-  // "REFLECTION" 카드(그리드 4번째, idx===3) — 화면 본체는 RyzeReflection.tsx. 카드 그리드에서 오른쪽
-  // 슬라이드 전환을 거쳐 왔으면(state.ryzeReflectionSlide) 그 패널이 이미 같은 화면을 다 그려 둔 상태라,
-  // 페이드·리빌 없이 그대로 이어 받아 화면이 바뀌는 순간이 보이지 않게 한다.
+  // "REFLECTION" 카드(그리드 4번째, idx===3) — 화면 본체는 RyzeReflection.tsx.
+  // 다른 화면과 같은 검정 페이드인/아웃(0.4초)으로 들어오고 나간다.
   if (idx === 3) {
-    const fromSlide = !!(location.state as { ryzeReflectionSlide?: boolean } | null)?.ryzeReflectionSlide;
     return (
       <motion.div
-        initial={fromSlide ? false : { opacity: 0 }}
+        initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.4 }}
         className="min-h-screen"
         style={{ backgroundColor: RYZE_REFLECTION_BG }}
       >
-        <RyzeReflection instant={fromSlide} onBack={() => navigate('/project-new')} />
+        <RyzeReflection onBack={() => navigate('/project-new')} />
         {/* 마지막 카드라 다음은 카드 그리드(아카이브 메인)로 돌아간다. */}
-        <RyzeNextLink kicker="End of Archive" label="Back to RYZE" onClick={() => navigate('/project-new')} delay={fromSlide ? 0 : 1.4} bottom={RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN} />
+        <RyzeNextLink kicker="End of Archive" label="Back to RYZE" onClick={() => navigate('/project-new')} delay={1.4} bottom={RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN} />
       </motion.div>
     );
   }

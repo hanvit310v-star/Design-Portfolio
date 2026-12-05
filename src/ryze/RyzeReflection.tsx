@@ -23,13 +23,6 @@ const TEXT_TOP = '17.5%';    // 제목의 세로 위치(화면 높이 대비)
 const TEXT_WIDTH = 940;      // 제목·소제목 상자 폭 — 본문은 줄을 직접 나누므로 이 폭과 무관
 const TITLE_SIZE = 28;       // 제목 글자 크기
 
-// 페이지 전환(카드 그리드 → REFLECTION) — 첨부 영상 재현: 새 화면이 오른쪽에서 들어오고, 기존 화면은
-// 왼쪽으로 조금 밀리며 어두워진다. 처음엔 빠르고 끝으로 갈수록 천천히 멈춘다.
-export const RYZE_REFLECTION_SLIDE = { duration: 0.9, ease: [0.65, 0.05, 0.2, 1] as const };
-export const RYZE_REFLECTION_PUSH_X = '-20%'; // 기존 화면이 밀려나는 거리
-export const RYZE_REFLECTION_DIM = 0.45;      // 기존 화면이 어두워지는 정도(검정 덮개 투명도)
-export const RYZE_REFLECTION_REVEAL_DELAY = 0.45; // 슬라이드 시작 후 글자가 올라오기 시작하는 시점(초)
-
 const RYZE_REFLECTION_TITLE = 'AI, 디자이너에게 요구되는 본질적 역량';
 // 본문은 "한 항목 = 화면의 한 줄"이다. 자동 줄바꿈 없이 여기서 나눈 그대로 줄이 바뀐다.
 const RYZE_REFLECTION_SECTIONS: { heading: string; lines: string[] }[] = [
@@ -55,7 +48,7 @@ const RYZE_REFLECTION_SECTIONS: { heading: string; lines: string[] }[] = [
     lines: [
       'AI의 결과물은 외형적 완성도가 높더라도, 그것이 곧 좋은 디자인을 의미하지는 않습니다.',
       '결과물이 의도에 부합하는지 검수하고, 최적의 안을 선택하며, 그 근거를 설명하는 일은 여전히 사람의 영역입니다.',
-      '명확히 정의하고, 정확히 지시하며, 올바르게 판단하는 힘이 현시대 디자이너에게 요구되는 가장 본질적인 기본기라고 생각합니다.',
+      '명확히 정의하고, 정확히 지시하며, 올바르게 판단하는 힘이 현재 디자이너에게 요구되는 가장 본질적인 기본기라고 생각합니다.',
     ],
   },
 ];

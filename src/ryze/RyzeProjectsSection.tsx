@@ -4,9 +4,9 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { useNavigate } from 'react-router-dom';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeReflectionSlideContext, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle, useRyzeCompact } from './shared';
+import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle, useRyzeCompact } from './shared';
 import { RyzeLogoSVG } from './RyzeHero';
-import { RYZE_REFLECTION_DIM, RYZE_REFLECTION_IMAGE, RYZE_REFLECTION_PUSH_X, RYZE_REFLECTION_SLIDE } from './RyzeReflection';
+import { RYZE_REFLECTION_IMAGE } from './RyzeReflection';
 
 // ── 도어 리빌 트랜지션 (레퍼런스 123.mp4 프레임 단위 실측 재현) ──
 // 레퍼런스의 실제 구조 (컴포지션 좌표 실측치를 우리 히어로 레이아웃에 맞게 이식):
@@ -374,22 +374,15 @@ const RyzeProjectsSectionDesktop: React.FC<RyzeProjectsSectionProps> = ({ reveal
   onRevealDoneRef.current = onRevealDone;
   // 카드 클릭 핸들러 — idx별로 안정된(stable) 함수 참조를 유지해 RyzeGridCard의
   // React.memo가 부모 리렌더(예: bgmHovered)마다 무효화되지 않게 한다.
-  // REFLECTION(4번째 카드) 전환 — active가 되면 이 화면은 왼쪽으로 밀리며 어두워지고, REFLECTION
-  // 화면이 오른쪽에서 밀려 들어온다(패널 본체는 RyzeReflectionSlideOverlay.tsx, 라우트 바깥).
-  const { active: reflectionOpen, open: openReflection } = useContext(RyzeReflectionSlideContext);
-  // 밀려날 때만 슬라이드로 움직이고, 돌아올 땐(슬라이드 도중 뒤로가기) 패널이 덮고 있는 동안 즉시 제자리.
-  const reflectionMove = reflectionOpen ? RYZE_REFLECTION_SLIDE : { duration: 0 };
   const handleCardOpen = useCallback((idx: number) => {
     // "Work" 카드(그리드 2번째, idx===1 → RYZE_CARD_COPY[1])만 "WORK" 등장 인트로를
-    // 거쳐 진입한다. "REFLECTION"(idx===3)은 오른쪽 슬라이드 전환. 나머지 카드는 곧장 이동.
+    // 거쳐 진입한다. 나머지 카드(REFLECTION 포함)는 곧장 이동 — 라우트의 검정 페이드아웃/인 전환을 탄다.
     if (idx === 1) {
       runWorkIntro(() => navigate('/projects/2'));
-    } else if (idx === 3) {
-      openReflection();
     } else {
       navigate(`/projects/${idx + 1}`);
     }
-  }, [runWorkIntro, navigate, openReflection]);
+  }, [runWorkIntro, navigate]);
   const cardOpenHandlers = useMemo(
     () => RYZE_GRID_CENTERS.slice(1).map((_, i) => () => handleCardOpen(i + 1)),
     [handleCardOpen]
@@ -462,8 +455,8 @@ const RyzeProjectsSectionDesktop: React.FC<RyzeProjectsSectionProps> = ({ reveal
       className={revealing ? 'fixed inset-0 z-10 overflow-hidden' : 'relative w-full h-screen overflow-hidden'}
       style={{ backgroundColor: RYZE_SCENE_BG }}
       initial={skip ? { opacity: 0 } : false}
-      animate={{ ...(skip ? { opacity: 1 } : {}), x: reflectionOpen ? RYZE_REFLECTION_PUSH_X : '0%' }}
-      transition={{ opacity: { duration: 0.8 }, x: reflectionMove }}
+      animate={skip ? { opacity: 1 } : undefined}
+      transition={{ opacity: { duration: 0.8 } }}
     >
       {/* 더미 배경: 흰색 패널 바깥쪽, 도어 뒤 씬 자리 — 단색 배경(#F9FAFB) */}
       <div className="absolute inset-0" style={{ backgroundColor: '#F9FAFB' }} />
@@ -638,15 +631,6 @@ const RyzeProjectsSectionDesktop: React.FC<RyzeProjectsSectionProps> = ({ reveal
           </motion.div>
         </>
       )}
-
-      {/* REFLECTION 전환 — 밀려나는 이 화면 위에 검정 덮개를 서서히 올려 어둡게 만든다. */}
-      <motion.div
-        className="absolute inset-0 z-50 pointer-events-none"
-        style={{ backgroundColor: '#000' }}
-        initial={false}
-        animate={{ opacity: reflectionOpen ? RYZE_REFLECTION_DIM : 0 }}
-        transition={reflectionMove}
-      />
     </motion.section>
   );
 };

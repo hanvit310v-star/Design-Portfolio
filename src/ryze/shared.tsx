@@ -231,14 +231,6 @@ export const RyzeDesignScaleLayer: React.FC<{
 // 쓰여서 여기 둔다.
 export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void>(() => {});
 
-// REFLECTION 슬라이드 전환(카드 그리드 → /projects/4) 상태를 공유하는 컨텍스트. 패널 본체는
-// RyzeReflectionSlideOverlay.tsx(라우트 바깥, AppRoutes)에 있고, 카드 그리드(RyzeProjectsSection)는
-// active로 "밀려나며 어두워지는" 연출을, open()으로 전환 시작을 쓴다.
-export const RyzeReflectionSlideContext = React.createContext<{ active: boolean; open: () => void }>({
-  active: false,
-  open: () => {},
-});
-
 // ── RYZE BGM 멀티트랙 플레이어 ────────────────────────────────────────────
 // AppRoutes(useRyzeBgm), RyzeMusicToggle(재생/정지·곡 선택 UI), NewProjectPlaceholder(히어로
 // 재생 완료 표시) 여러 곳에서 공유해야 해서 여기 둔다. 트랙은 각각 loop=true라, 사용자가 직접

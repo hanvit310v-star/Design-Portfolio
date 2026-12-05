@@ -17,13 +17,11 @@ import {
   runWhenRyzeIdle,
   RYZE_BG,
   RyzeMusicToggleWithLabel,
-  RyzeReflectionSlideContext,
   RyzeWorkIntroContext,
   useRyzeBgm,
 } from './ryze/shared';
 import RyzeWorkChapterRoute from './ryze/RyzeWorkChapterRoute';
 import { RyzeWorkIntroOverlay, useRyzeWorkIntro } from './ryze/RyzeWorkIntroOverlay';
-import { RyzeReflectionSlideOverlay, useRyzeReflectionSlide } from './ryze/RyzeReflectionSlideOverlay';
 import { RyzeHero } from './ryze/RyzeHero';
 import { RyzeProjectsSection } from './ryze/RyzeProjectsSection';
 import { RyzeProjectDetail } from './ryze/RyzeOverview';
@@ -1054,8 +1052,6 @@ function AppRoutes() {
   const location = useLocation();
   useRyzeBgm(location.pathname);
   const { phase, run } = useRyzeWorkIntro();
-  // REFLECTION 슬라이드 패널도 라우트가 바뀌어도 살아 있어야 해서(주소 변경 시 깜빡임 방지) 여기 둔다.
-  const reflectionSlide = useRyzeReflectionSlide();
   // 브라우저 탭 제목 — 주소(pathname)에 따라 프로젝트 이름으로 바꾼다. 해당 없는 주소는 기본값.
   // 제목을 바꾸고 싶으면 아래 문자열만 수정하면 된다. (/project/:id의 숫자는 data/projects.tsx의 id)
   useEffect(() => {
@@ -1078,7 +1074,6 @@ function AppRoutes() {
   const bgmToggleOnDarkBg = location.pathname !== '/projects/1' && location.pathname !== '/projects/4';
   return (
     <RyzeWorkIntroContext.Provider value={run}>
-    <RyzeReflectionSlideContext.Provider value={reflectionSlide.context}>
       <AnimatePresence mode="wait">
         {/* @ts-ignore */}
         <Routes location={location} key={location.pathname}>
@@ -1090,7 +1085,6 @@ function AppRoutes() {
         </Routes>
       </AnimatePresence>
       {phase !== 'idle' && <RyzeWorkIntroOverlay phase={phase} />}
-      <RyzeReflectionSlideOverlay {...reflectionSlide.overlayProps} />
       {showFixedBgmToggle && (
         // 메인 홈(RyzeProjectsSection)의 BGM 토글과 크기·위치·호버 시 곡명 라벨까지 완전히
         // 같도록, 그 버튼의 실측 좌표(top:14px, right: 12px/md 20px)를 그대로 고정값으로
@@ -1100,7 +1094,6 @@ function AppRoutes() {
           <RyzeMusicToggleWithLabel onDarkBg={bgmToggleOnDarkBg} />
         </div>
       )}
-    </RyzeReflectionSlideContext.Provider>
     </RyzeWorkIntroContext.Provider>
   );
 }
