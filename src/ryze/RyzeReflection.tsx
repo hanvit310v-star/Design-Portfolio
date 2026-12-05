@@ -1,0 +1,166 @@
+// RYZE 4번째 카드 "REFLECTION"(/projects/4) 화면 — 왼쪽 절반은 사진, 오른쪽은 제목 + 소제목/본문.
+// 폰트 규칙(Satoshi, 본문 20px·줄간격 1.6·투명도 0.75, 소제목 20px 굵게, 좌상단 라벨, 좌하단 뒤로가기)은
+// Planning 화면을 따르고, 글자가 나타나는 효과는 Overview와 같은 "줄 단위로 아래→위로 올라오는"
+// 마스크 리빌(shared.tsx의 RevealUp)을 쓴다. 본문은 RYZE_REFLECTION_SECTIONS에서 나눈 줄 그대로 그린다.
+//
+// 이 화면은 두 군데서 그려진다:
+//  1) 카드 그리드에서 4번 카드를 누르면 — RyzeProjectsSection이 이 화면을 오른쪽에서 밀려 들어오는
+//     패널 안에 그리고(글자 리빌까지 그 안에서 재생), 다 끝나면 /projects/4로 주소만 바꾼다.
+//  2) /projects/4 라우트 — 위 1)을 거쳐 왔으면 instant(이미 다 나타난 상태)로, 그 밖의 경로(직접 접속,
+//     AI Workflow의 Next 버튼)로 왔으면 처음부터 리빌을 재생한다.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
+import { getImageUrl, RevealUp, RYZE_FONT, RyzeDesignScaleLayer, useRyzeDesignMetrics } from './shared';
+
+// ─── 수정하기 쉬운 값들 (2560px 디자인 캔버스 기준) ───────────────────────────────
+export const RYZE_REFLECTION_IMAGE = 'RYZE/reflection/with-ai.webp';
+export const RYZE_REFLECTION_BG = '#FFFFFF';
+const RYZE_REFLECTION_INK = '#0A0A0A';
+const IMAGE_W = 1280;        // 왼쪽 사진 폭 — 캔버스(2560)의 절반
+const TEXT_GAP = 96;         // 사진 오른쪽 끝 ~ 글 시작까지 간격
+const TEXT_TOP = '17.5%';    // 제목의 세로 위치(화면 높이 대비)
+const TEXT_WIDTH = 940;      // 제목·소제목 상자 폭 — 본문은 줄을 직접 나누므로 이 폭과 무관
+const TITLE_SIZE = 28;       // 제목 글자 크기
+
+// 페이지 전환(카드 그리드 → REFLECTION) — 첨부 영상 재현: 새 화면이 오른쪽에서 들어오고, 기존 화면은
+// 왼쪽으로 조금 밀리며 어두워진다. 처음엔 빠르고 끝으로 갈수록 천천히 멈춘다.
+export const RYZE_REFLECTION_SLIDE = { duration: 0.9, ease: [0.65, 0.05, 0.2, 1] as const };
+export const RYZE_REFLECTION_PUSH_X = '-20%'; // 기존 화면이 밀려나는 거리
+export const RYZE_REFLECTION_DIM = 0.45;      // 기존 화면이 어두워지는 정도(검정 덮개 투명도)
+export const RYZE_REFLECTION_REVEAL_DELAY = 0.45; // 슬라이드 시작 후 글자가 올라오기 시작하는 시점(초)
+
+const RYZE_REFLECTION_TITLE = 'AI, 디자이너에게 요구되는 본질적 역량';
+// 본문은 "한 항목 = 화면의 한 줄"이다. 자동 줄바꿈 없이 여기서 나눈 그대로 줄이 바뀐다.
+const RYZE_REFLECTION_SECTIONS: { heading: string; lines: string[] }[] = [
+  {
+    heading: '1. 문제 인식과 관점의 전환',
+    lines: [
+      "AI 협업이 확산되면서 핵심 역량은 주로 'AI 도구를 얼마나 능숙하게 다루는가'라는 기능적 숙련도에 초점이 맞춰져 있습니다.",
+      '그러나 저는 그보다 AI를 활용하는 사용자 본연의 기획력과 비판적 사고력이 훨씬 더 본질적이고 중요하다고 생각합니다.',
+      '도구는 계속 바뀌지만, 무엇을 만들지 판단하는 능력은 사람에게 남기 때문입니다.',
+    ],
+  },
+  {
+    heading: "2. '어떤 AI를 썼는가'가 아닌 '무엇을 정의했는가'",
+    lines: [
+      '이러한 관점에서 AI와 함께 일하는 디자이너에게는 시각적 표현 능력뿐 아니라,',
+      '결과물을 올바르게 설계하고 방향을 이끄는 디렉팅 역량이 요구된다는 점을 깨달았습니다.',
+      '결국 중요한 것은 사용한 AI의 종류가 아니라, 만들고자 하는 결과물을 얼마나 명확하게 정의할 수 있는가입니다.',
+      '디자인의 기본 원리와 기획을 바탕으로 의도를 분명히 세우고, 그 의도를 AI가 정확히 실행할 수 있도록 프롬프트로 구체화하여 지시하는 것.',
+      '저는 이것이 AI와 협업하는 디자이너가 갖춰야 할 가장 중요한 기본기라고 생각합니다.',
+    ],
+  },
+];
+// 줄과 줄 사이 등장 간격(초) — Overview와 같은 값.
+const LINE_STEP = 0.06;
+// 한 줄이 다 올라오는 데 걸리는 시간(초) — shared.tsx RevealUp의 duration과 같아야 한다.
+const LINE_DURATION = 0.7;
+
+export const RyzeReflection: React.FC<{
+  instant?: boolean;          // true면 리빌 없이 처음부터 다 나타난 상태로 그린다
+  revealDelay?: number;       // 마운트 후 리빌을 시작하기까지(초)
+  onBack: () => void;
+  onRevealDone?: () => void;  // 마지막 줄까지 다 올라왔을 때
+}> = ({ instant = false, revealDelay = 0.2, onBack, onRevealDone }) => {
+  const { scale, canvasH } = useRyzeDesignMetrics(true);
+  const [revealed, setRevealed] = useState(instant);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useCallback((el: HTMLImageElement | null) => {
+    if (el?.complete && el.naturalWidth > 0) setImgLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (instant) return;
+    const t = window.setTimeout(() => setRevealed(true), revealDelay * 1000);
+    return () => window.clearTimeout(t);
+  }, [instant, revealDelay]);
+
+  // 순서대로 줄마다 딜레이를 매긴다(제목 → 소제목1 → 본문1 → 소제목2 → 본문2).
+  let lineIndex = 0;
+  const nextDelay = () => lineIndex++ * LINE_STEP;
+  const titleDelay = nextDelay();
+  const sections = RYZE_REFLECTION_SECTIONS.map((s) => {
+    const headingDelay = nextDelay();
+    const lineDelays = s.lines.map(() => nextDelay());
+    return { ...s, headingDelay, lineDelays };
+  });
+  const totalMs = ((lineIndex - 1) * LINE_STEP + LINE_DURATION) * 1000;
+  const totalMsRef = useRef(totalMs);
+  totalMsRef.current = totalMs;
+  const onRevealDoneRef = useRef(onRevealDone);
+  onRevealDoneRef.current = onRevealDone;
+  useEffect(() => {
+    if (!revealed || instant) return;
+    const t = window.setTimeout(() => onRevealDoneRef.current?.(), totalMsRef.current + 50);
+    return () => window.clearTimeout(t);
+  }, [revealed, instant]);
+
+  return (
+    <section className="relative w-full overflow-hidden" style={{ backgroundColor: RYZE_REFLECTION_BG }}>
+      <RyzeDesignScaleLayer enabled scale={scale}>
+        <div className="relative" style={{ height: Math.round(canvasH), color: RYZE_REFLECTION_INK, fontFamily: RYZE_FONT }}>
+          {/* 왼쪽 사진 — 위·왼쪽·아래로 2px씩 넘치게 키워 스케일 반올림으로 모서리에 틈이 생기지 않게 한다. */}
+          <motion.img
+            ref={imgRef}
+            onLoad={() => setImgLoaded(true)}
+            src={getImageUrl(RYZE_REFLECTION_IMAGE)}
+            alt="AI와 함께 일하는 디자이너"
+            initial={false}
+            animate={{ opacity: imgLoaded ? 1 : 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            fetchPriority="high"
+            decoding="sync"
+            draggable={false}
+            className="absolute object-cover pointer-events-none select-none"
+            style={{ left: -2, top: -2, width: IMAGE_W + 2, height: 'calc(100% + 4px)' }}
+          />
+
+          {/* 좌상단 라벨 — Planning의 "PLANNING" 라벨과 같은 규칙(14px 굵게, 대문자, 넓은 자간) */}
+          <motion.span
+            initial={instant ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: instant ? 0 : revealDelay }}
+            className="absolute z-10 text-sm font-bold uppercase tracking-widest"
+            style={{ left: 48, top: 40 }}
+          >
+            Reflection
+          </motion.span>
+
+          {/* 오른쪽 글 — 제목 / 소제목 / 본문 */}
+          <div className="absolute" style={{ left: IMAGE_W + TEXT_GAP, top: TEXT_TOP, width: TEXT_WIDTH }}>
+            <RevealUp revealed={revealed} delay={titleDelay} className="font-bold leading-[1.3]">
+              <span style={{ fontSize: TITLE_SIZE, letterSpacing: '-0.28px' }}>{RYZE_REFLECTION_TITLE}</span>
+            </RevealUp>
+            {sections.map((s, i) => (
+              <div key={i} className={i === 0 ? 'mt-14' : 'mt-16'}>
+                <RevealUp revealed={revealed} delay={s.headingDelay} className="text-[20px] font-bold leading-[1.6]">
+                  {s.heading}
+                </RevealUp>
+                <div className="mt-8 text-[20px] leading-[1.6]" style={{ opacity: 0.75, wordBreak: 'keep-all' }}>
+                  {s.lines.map((line, j) => (
+                    <RevealUp key={j} revealed={revealed} delay={s.lineDelays[j]} className="whitespace-nowrap w-max">
+                      {line}
+                    </RevealUp>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 좌하단 뒤로가기 — Overview의 Back to Main과 같은 규칙(14px, 왼쪽 48px/아래 40px) */}
+          <motion.button
+            onClick={onBack}
+            initial={instant ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: instant ? 0 : revealDelay + 0.2 }}
+            className="group cursor-pointer absolute z-10 text-sm uppercase tracking-widest font-semibold transition-opacity opacity-70 hover:opacity-100 flex items-center gap-2"
+            style={{ color: RYZE_REFLECTION_INK, left: 48, bottom: 40 }}
+          >
+            <ArrowRight className="w-4 h-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1" /> Back to Main
+          </motion.button>
+        </div>
+      </RyzeDesignScaleLayer>
+    </section>
+  );
+};

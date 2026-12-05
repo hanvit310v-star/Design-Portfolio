@@ -2,10 +2,12 @@
 // 히어로 재생이 끝나면 이 컴포넌트로 넘어간다.
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { createPortal } from 'react-dom';
+import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeMusicToggleWithLabel, RyzeWorkIntroContext, prefetchRyzeImages, runWhenRyzeIdle } from './shared';
 import { RyzeLogoSVG } from './RyzeHero';
+import { RYZE_REFLECTION_BG, RYZE_REFLECTION_DIM, RYZE_REFLECTION_IMAGE, RYZE_REFLECTION_PUSH_X, RYZE_REFLECTION_REVEAL_DELAY, RYZE_REFLECTION_SLIDE, RyzeReflection } from './RyzeReflection';
 
 // ── 도어 리빌 트랜지션 (레퍼런스 123.mp4 프레임 단위 실측 재현) ──
 // 레퍼런스의 실제 구조 (컴포지션 좌표 실측치를 우리 히어로 레이아웃에 맞게 이식):
@@ -70,6 +72,9 @@ runWhenRyzeIdle(() => prefetchRyzeImages([...RYZE_CARD_IMAGES, 'RYZE/bg-symbol.w
 // 첫 방문에서 화면이 한동안 비어 있었다. 첫 장(화면에 바로 보이는 부분, 약 0.4MB)만 디코딩까지 끝내 두고,
 // 나머지는 한가할 때 한 장씩 차례로 받는다.
 runWhenRyzeIdle(() => prefetchRyzeImages(RYZE_AI_WORKFLOW_IMAGES.map((im) => getImageUrl(im.src)), 1));
+// REFLECTION 사진도 미리 받아 디코딩해 둔다 — 4번 카드를 누르면 화면이 곧바로 오른쪽에서 밀려 들어오므로
+// 그 순간 사진이 비어 있으면 안 된다(약 0.35MB).
+runWhenRyzeIdle(() => prefetchRyzeImages([getImageUrl(RYZE_REFLECTION_IMAGE)], 1));
 // 레퍼런스 사진처럼 카드 좌하단에 얹는 더미 텍스트 — 제품명/설명
 export const RYZE_CARD_COPY: { title: string; desc: string }[] = [
   { title: 'Overview', desc: 'Before the work reveals itself in detail, a brief overview — the purpose, the scope, the essentials' },
@@ -281,11 +286,16 @@ export const RyzeProjectsSection: React.FC<{
   onRevealDoneRef.current = onRevealDone;
   // 카드 클릭 핸들러 — idx별로 안정된(stable) 함수 참조를 유지해 RyzeGridCard의
   // React.memo가 부모 리렌더(예: bgmHovered)마다 무효화되지 않게 한다.
+  // REFLECTION(4번째 카드) 전환 — true가 되면 이 화면은 왼쪽으로 밀리며 어두워지고, REFLECTION
+  // 화면이 오른쪽에서 밀려 들어온다(아래 createPortal 패널).
+  const [reflectionOpen, setReflectionOpen] = useState(false);
   const handleCardOpen = useCallback((idx: number) => {
     // "Work" 카드(그리드 2번째, idx===1 → RYZE_CARD_COPY[1])만 "WORK" 등장 인트로를
-    // 거쳐 진입한다. 나머지 카드는 기존처럼 곧장 이동.
+    // 거쳐 진입한다. "REFLECTION"(idx===3)은 오른쪽 슬라이드 전환. 나머지 카드는 곧장 이동.
     if (idx === 1) {
       runWorkIntro(() => navigate('/projects/2'));
+    } else if (idx === 3) {
+      setReflectionOpen(true);
     } else {
       navigate(`/projects/${idx + 1}`);
     }
@@ -362,8 +372,8 @@ export const RyzeProjectsSection: React.FC<{
       className={revealing ? 'fixed inset-0 z-10 overflow-hidden' : 'relative w-full h-screen overflow-hidden'}
       style={{ backgroundColor: RYZE_SCENE_BG }}
       initial={skip ? { opacity: 0 } : false}
-      animate={skip ? { opacity: 1 } : undefined}
-      transition={skip ? { duration: 0.8 } : undefined}
+      animate={{ ...(skip ? { opacity: 1 } : {}), x: reflectionOpen ? RYZE_REFLECTION_PUSH_X : '0%' }}
+      transition={{ opacity: { duration: 0.8 }, x: RYZE_REFLECTION_SLIDE }}
     >
       {/* 더미 배경: 흰색 패널 바깥쪽, 도어 뒤 씬 자리 — 단색 배경(#F9FAFB) */}
       <div className="absolute inset-0" style={{ backgroundColor: '#F9FAFB' }} />
@@ -537,6 +547,44 @@ export const RyzeProjectsSection: React.FC<{
             </motion.div>
           </motion.div>
         </>
+      )}
+
+      {/* REFLECTION 전환 — 밀려나는 이 화면 위에 검정 덮개를 서서히 올려 어둡게 만든다. */}
+      <motion.div
+        className="absolute inset-0 z-50 pointer-events-none"
+        style={{ backgroundColor: '#000' }}
+        initial={false}
+        animate={{ opacity: reflectionOpen ? RYZE_REFLECTION_DIM : 0 }}
+        transition={RYZE_REFLECTION_SLIDE}
+      />
+      {/* REFLECTION 화면 패널 — 오른쪽 밖(x 100%)에서 밀려 들어온다. 위 section이 transform으로 밀려나므로
+          그 안에 두면 같이 밀려 버려서, body에 직접 붙인다(createPortal). 패널 안에서 글자 리빌까지 다
+          재생한 뒤 /projects/4로 주소를 바꾸고, 그 라우트는 같은 화면을 "이미 다 나타난 상태"로 이어 받는다. */}
+      {createPortal(
+        <AnimatePresence>
+          {reflectionOpen && (
+            <motion.div
+              key="ryze-reflection-panel"
+              className="fixed inset-0 z-[60] overflow-hidden"
+              style={{ backgroundColor: RYZE_REFLECTION_BG }}
+              initial={{ x: '100%' }}
+              animate={{ x: '0%' }}
+              exit={{ x: '100%' }}
+              transition={RYZE_REFLECTION_SLIDE}
+            >
+              <RyzeReflection
+                revealDelay={RYZE_REFLECTION_REVEAL_DELAY}
+                onBack={() => setReflectionOpen(false)}
+                onRevealDone={() => navigate('/projects/4', { state: { ryzeReflectionSlide: true } })}
+              />
+              {/* BGM 토글 — /projects/4 라우트에서 App.tsx가 띄우는 토글과 같은 자리·색이라, 주소가 바뀌어도 그대로 이어진다. */}
+              <div className="absolute z-30 top-[14px] right-3 md:right-5">
+                <RyzeMusicToggleWithLabel onDarkBg={false} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
       )}
     </motion.section>
   );

@@ -1070,7 +1070,8 @@ function AppRoutes() {
   // 띄운다 — 이 화면들은 어두운 배경(RYZE_BG)이라 밝은 알약(onDarkBg)을 쓴다. 단, Overview
   // (/projects/1)는 흰색 3분할 화면이라 반대로 어두운 알약을 써야 보인다.
   const showFixedBgmToggle = /^\/projects\/[^/]+$/.test(location.pathname);
-  const bgmToggleOnDarkBg = location.pathname !== '/projects/1';
+  // Overview(/projects/1)와 REFLECTION(/projects/4)은 흰 배경이라 어두운 알약을 쓴다.
+  const bgmToggleOnDarkBg = location.pathname !== '/projects/1' && location.pathname !== '/projects/4';
   return (
     <RyzeWorkIntroContext.Provider value={run}>
       <AnimatePresence mode="wait">

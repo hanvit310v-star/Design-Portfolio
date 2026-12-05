@@ -1,7 +1,7 @@
 // RYZE 챕터들이 공유하는 유틸/디자인 토큰/스케일 레이어.
 // App.tsx(일반 챕터: Home/ProjectDetail 등)와 src/ryze/RyzeWorkChapterDetail.tsx(Planning
 // 챕터) 양쪽에서 같이 쓰여서, 순환 참조(circular import)를 피하려고 별도 파일로 뽑았다.
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -1278,6 +1278,95 @@ export const RyzeScrollProgress: React.FC<{
       >
         <div className="absolute -inset-x-3 inset-y-0" />
       </div>
+    </div>
+  );
+};
+
+// (RyzeOverview.tsx에서 이동) Overview 인트로와 REFLECTION(RyzeReflection.tsx)이 함께 쓰는
+// "글줄이 아래에서 위로 올라오는" 마스크 리빌.
+// 텍스트 한 줄을 아래에서 위로 밀어올려 등장시키는 마스크 리빌 —
+// overflow-hidden 마스크 + 안쪽 레이어의 y 이동 방식이다(opacity는 건드리지 않음).
+// "revealed"가 false→true로 바뀌는 순간 한 번만 재생되고, delay로 줄마다 순차적으로 나타난다.
+export const RevealUp: React.FC<{
+  children: React.ReactNode;
+  revealed: boolean;
+  delay?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ children, revealed, delay = 0, className, style }) => (
+  <div className={`overflow-hidden ${className || ''}`} style={style}>
+    <motion.div
+      initial={false}
+      animate={{ y: revealed ? '0%' : '100%' }}
+      transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1], delay: revealed ? delay : 0 }}
+    >
+      {children}
+    </motion.div>
+  </div>
+);
+
+// 자동 줄바꿈되는 문단을 "화면에 실제로 접힌 줄" 단위로 쪼개서 한 줄씩 RevealUp을 적용한다.
+// 어디서 줄이 접힐지는 폭·폰트에 따라 브라우저가 정하므로 코드에서 미리 알 수 없다 — 그래서
+// 보이지 않는 복사본(measure)에 단어를 하나씩 <span>으로 깔아 두고, 각 단어의 세로 위치(offsetTop)가
+// 같은 것끼리 묶어 "n번째 줄 = 이 단어들"을 알아낸다. 폰트가 늦게 로드돼 줄바꿈이 달라지면 다시
+// 잰다. 줄 수는 onLineCount로 알려줘서, 다음 문단이 이어서 나타날 타이밍(딜레이)을 계산하게 한다.
+export const RevealLines: React.FC<{
+  text: string;
+  revealed: boolean;
+  startDelay: number;
+  step?: number;
+  onLineCount?: (count: number) => void;
+}> = ({ text, revealed, startDelay, step = 0.06, onLineCount }) => {
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  const words = text.split(' ');
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const root = measureRef.current;
+      if (!root) return;
+      const rows: string[][] = [];
+      let lastTop = 0;
+      root.querySelectorAll<HTMLElement>('[data-w]').forEach((w) => {
+        const top = w.offsetTop;
+        if (rows.length === 0 || Math.abs(top - lastTop) > 4) {
+          rows.push([]);
+          lastTop = top;
+        }
+        rows[rows.length - 1].push(w.textContent || '');
+      });
+      const next = rows.map((r) => r.join(' '));
+      setLines((prev) => (prev.length === next.length && prev.every((l, i) => l === next[i]) ? prev : next));
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    document.fonts?.addEventListener?.('loadingdone', measure);
+    return () => document.fonts?.removeEventListener?.('loadingdone', measure);
+  }, [text]);
+
+  useEffect(() => {
+    if (lines.length > 0) onLineCount?.(lines.length);
+  }, [lines.length, onLineCount]);
+
+  return (
+    <div className="relative">
+      <div
+        ref={measureRef}
+        aria-hidden
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, visibility: 'hidden', pointerEvents: 'none' }}
+      >
+        {words.map((w, i) => (
+          <React.Fragment key={i}>
+            <span data-w>{w}</span>
+            {i < words.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
+      </div>
+      {lines.map((l, i) => (
+        <RevealUp key={i} revealed={revealed} delay={startDelay + i * step} className="whitespace-nowrap">
+          {l}
+        </RevealUp>
+      ))}
     </div>
   );
 };

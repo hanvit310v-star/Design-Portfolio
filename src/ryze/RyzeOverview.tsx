@@ -1,13 +1,14 @@
 // RYZE 프로젝트 "Overview"(/projects/2) 및 개별 카드 상세(/projects/:n) 화면 —
 // 인트로 페이지(흰색 3분할), Work 챕터 목록, 카드 상세(엘리베이터 화면).
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { getImageUrl, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
+import { getImageUrl, RevealLines, RevealUp, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeDesignMetrics } from './shared';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 import { getRyzeGalleryBg } from './RyzeWorkGallery';
+import { RYZE_REFLECTION_BG, RyzeReflection } from './RyzeReflection';
 
 
 // 화면 상단에 놓이는 평범한(pill이 아닌) 텍스트형 "Back to Main" 버튼 — RyzeWorkChapterList와
@@ -75,93 +76,6 @@ const RYZE_OVERVIEW_INTRO_PAGES: {
     ],
   },
 ];
-
-// 텍스트 한 줄을 아래에서 위로 밀어올려 등장시키는 마스크 리빌 —
-// overflow-hidden 마스크 + 안쪽 레이어의 y 이동 방식이다(opacity는 건드리지 않음).
-// "revealed"가 false→true로 바뀌는 순간 한 번만 재생되고, delay로 줄마다 순차적으로 나타난다.
-const RevealUp: React.FC<{
-  children: React.ReactNode;
-  revealed: boolean;
-  delay?: number;
-  className?: string;
-  style?: React.CSSProperties;
-}> = ({ children, revealed, delay = 0, className, style }) => (
-  <div className={`overflow-hidden ${className || ''}`} style={style}>
-    <motion.div
-      initial={false}
-      animate={{ y: revealed ? '0%' : '100%' }}
-      transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1], delay: revealed ? delay : 0 }}
-    >
-      {children}
-    </motion.div>
-  </div>
-);
-
-// 자동 줄바꿈되는 문단을 "화면에 실제로 접힌 줄" 단위로 쪼개서 한 줄씩 RevealUp을 적용한다.
-// 어디서 줄이 접힐지는 폭·폰트에 따라 브라우저가 정하므로 코드에서 미리 알 수 없다 — 그래서
-// 보이지 않는 복사본(measure)에 단어를 하나씩 <span>으로 깔아 두고, 각 단어의 세로 위치(offsetTop)가
-// 같은 것끼리 묶어 "n번째 줄 = 이 단어들"을 알아낸다. 폰트가 늦게 로드돼 줄바꿈이 달라지면 다시
-// 잰다. 줄 수는 onLineCount로 알려줘서, 다음 문단이 이어서 나타날 타이밍(딜레이)을 계산하게 한다.
-const RevealLines: React.FC<{
-  text: string;
-  revealed: boolean;
-  startDelay: number;
-  step?: number;
-  onLineCount?: (count: number) => void;
-}> = ({ text, revealed, startDelay, step = 0.06, onLineCount }) => {
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [lines, setLines] = useState<string[]>([]);
-  const words = text.split(' ');
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const root = measureRef.current;
-      if (!root) return;
-      const rows: string[][] = [];
-      let lastTop = 0;
-      root.querySelectorAll<HTMLElement>('[data-w]').forEach((w) => {
-        const top = w.offsetTop;
-        if (rows.length === 0 || Math.abs(top - lastTop) > 4) {
-          rows.push([]);
-          lastTop = top;
-        }
-        rows[rows.length - 1].push(w.textContent || '');
-      });
-      const next = rows.map((r) => r.join(' '));
-      setLines((prev) => (prev.length === next.length && prev.every((l, i) => l === next[i]) ? prev : next));
-    };
-    measure();
-    document.fonts?.ready.then(measure);
-    document.fonts?.addEventListener?.('loadingdone', measure);
-    return () => document.fonts?.removeEventListener?.('loadingdone', measure);
-  }, [text]);
-
-  useEffect(() => {
-    if (lines.length > 0) onLineCount?.(lines.length);
-  }, [lines.length, onLineCount]);
-
-  return (
-    <div className="relative">
-      <div
-        ref={measureRef}
-        aria-hidden
-        style={{ position: 'absolute', left: 0, right: 0, top: 0, visibility: 'hidden', pointerEvents: 'none' }}
-      >
-        {words.map((w, i) => (
-          <React.Fragment key={i}>
-            <span data-w>{w}</span>
-            {i < words.length - 1 ? ' ' : null}
-          </React.Fragment>
-        ))}
-      </div>
-      {lines.map((l, i) => (
-        <RevealUp key={i} revealed={revealed} delay={startDelay + i * step} className="whitespace-nowrap">
-          {l}
-        </RevealUp>
-      ))}
-    </div>
-  );
-};
 
 const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({ onBack, designScale, designCanvasH }) => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -504,6 +418,7 @@ const RyzeWorkChapterList: React.FC<{ onBack: () => void; onOpen: (slug: string)
 export const RyzeProjectDetail: React.FC = () => {
   const { n } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   // Work로 넘어갈 때도 그리드에서 Work 카드를 누른 것과 똑같이 인트로(1회 재생)를 거친다.
   const runWorkIntro = React.useContext(RyzeWorkIntroContext);
   const idx = Math.max(1, Math.min(RYZE_GRID_COUNT, parseInt(n || '1', 10) || 1)) - 1;
@@ -591,6 +506,27 @@ export const RyzeProjectDetail: React.FC = () => {
           label={RYZE_CARD_COPY[idx + 1].title}
           onClick={() => navigate(`/projects/${idx + 2}`)}
         />
+      </motion.div>
+    );
+  }
+
+  // "REFLECTION" 카드(그리드 4번째, idx===3) — 화면 본체는 RyzeReflection.tsx. 카드 그리드에서 오른쪽
+  // 슬라이드 전환을 거쳐 왔으면(state.ryzeReflectionSlide) 그 패널이 이미 같은 화면을 다 그려 둔 상태라,
+  // 페이드·리빌 없이 그대로 이어 받아 화면이 바뀌는 순간이 보이지 않게 한다.
+  if (idx === 3) {
+    const fromSlide = !!(location.state as { ryzeReflectionSlide?: boolean } | null)?.ryzeReflectionSlide;
+    return (
+      <motion.div
+        initial={fromSlide ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.4 }}
+        className="min-h-screen"
+        style={{ backgroundColor: RYZE_REFLECTION_BG }}
+      >
+        <RyzeReflection instant={fromSlide} onBack={() => navigate('/project-new')} />
+        {/* 마지막 카드라 다음은 카드 그리드(아카이브 메인)로 돌아간다. */}
+        <RyzeNextLink kicker="End of Archive" label="Back to RYZE" onClick={() => navigate('/project-new')} delay={fromSlide ? 0 : 1.4} bottom={RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN} />
       </motion.div>
     );
   }
