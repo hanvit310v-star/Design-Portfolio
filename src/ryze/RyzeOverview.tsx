@@ -320,6 +320,79 @@ const getRyzeAiWorkflowRightEdge = (vw: number) => vw / 2 + Math.min((vw * RYZE_
 // 같은 규격(번지는 10px + 가장자리 3px 2겹)에서 색만 흰색으로 바꿨다. 투명도(0.2/0.25)를 올리면 더 밝아진다.
 const RYZE_AI_WORKFLOW_GLOW = '0 0 10px 0 rgba(255,255,255,0.2), 0 0 3px 0 rgba(255,255,255,0.25)';
 
+// 우측 목차 — 항목 클릭 시 스크롤해 갈 이미지 번호(RYZE_AI_WORKFLOW_IMAGES 배열 위치, 0번은 표지).
+// 이미지 순서를 바꾸면 여기 번호도 함께 고친다.
+const RYZE_AI_WORKFLOW_TOC: { label: string; image: number }[] = [
+  { label: 'Planning', image: 1 },
+  { label: 'Brand & Visual', image: 2 },
+  { label: 'Content Design', image: 4 },
+];
+const aiWorkflowImageId = (i: number) => `ryze-ai-workflow-${i}`;
+// 지금 보고 있는 목차 항목 — 각 항목의 시작 이미지가 화면 위쪽 35% 선에 닿았거나 지나간 것 중 마지막.
+// 첫 항목 이미지보다 위(표지)에서는 아무 항목도 켜지 않는다(-1).
+const useAiWorkflowActiveToc = () => {
+  const [active, setActive] = useState(-1);
+  useEffect(() => {
+    let ticking = false;
+    const update = () => {
+      const line = window.innerHeight * 0.35;
+      let next = -1;
+      RYZE_AI_WORKFLOW_TOC.forEach((item, i) => {
+        const el = document.getElementById(aiWorkflowImageId(item.image));
+        if (el && el.getBoundingClientRect().top <= line) next = i;
+      });
+      setActive(next);
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { update(); ticking = false; });
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+  return active;
+};
+// 우측 목차 UI — RyzeWorkChapterDetail의 챕터 목차와 같은 모양(세로 가는 선 + 활성 항목 점·굵기).
+const RyzeAiWorkflowToc: React.FC = () => {
+  const active = useAiWorkflowActiveToc();
+  return (
+    <div className="hidden md:flex absolute z-20 right-6 md:right-12 top-64 md:top-80 flex-col gap-3 py-2 pointer-events-auto" style={{ fontFamily: RYZE_FONT }}>
+      <div className="absolute right-0 top-0 bottom-0 w-px" style={{ backgroundColor: RYZE_INK, opacity: 0.15 }} />
+      {RYZE_AI_WORKFLOW_TOC.map((item, i) => (
+        <motion.div
+          key={item.label}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.4 + i * 0.08 }}
+          onClick={() => {
+            const el = document.getElementById(aiWorkflowImageId(item.image));
+            if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top, behavior: 'smooth' });
+          }}
+          className="relative flex items-center justify-end pr-6 text-right cursor-pointer"
+          style={{ fontSize: 20 }}
+        >
+          <span
+            className="absolute right-[-2.5px] top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full transition-[opacity] duration-300"
+            style={{ backgroundColor: RYZE_INK, opacity: i === active ? 1 : 0 }}
+          />
+          <span
+            className="transition-[opacity,font-weight] duration-300"
+            style={{ color: RYZE_INK, opacity: i === active ? 1 : 0.4, fontWeight: i === active ? 600 : 400 }}
+          >
+            {item.label}
+          </span>
+        </motion.div>
+      ))}
+    </div>
+  );
+};
+
 const RYZE_WORK_CHAPTER_LIST: { title: string; slug: string }[] = [
   { title: 'Planning', slug: 'planning' },
   { title: 'Brand & Visuals', slug: 'brand-design' },
@@ -488,6 +561,7 @@ export const RyzeProjectDetail: React.FC = () => {
           {RYZE_AI_WORKFLOW_IMAGES.map(({ src, w, h }, i) => (
             <img
               key={src}
+              id={aiWorkflowImageId(i)}
               src={getImageUrl(src)}
               alt={`AI Workflow ${i + 1}`}
               // width/height — 받기 전에도 비율대로 자리를 잡아 둔다(CSS가 w-full h-auto라 실제 크기는 화면 폭 기준).
@@ -510,6 +584,7 @@ export const RyzeProjectDetail: React.FC = () => {
             thumbColor={RYZE_INK}
             style={{ left: (getRyzeAiWorkflowRightEdge(document.documentElement.clientWidth) + 24) / overviewScale }}
           />
+          <RyzeAiWorkflowToc />
         </RyzeDesignScaleLayer>
         <RyzeNextLink
           kicker={`Next — No ${String(idx + 2).padStart(2, '0')} ${RYZE_NEXT_CARD_KICKER[idx + 1] ?? ''}`}
