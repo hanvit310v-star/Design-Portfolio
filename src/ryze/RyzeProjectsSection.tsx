@@ -478,7 +478,12 @@ const RyzeProjectsSectionDesktop: React.FC<RyzeProjectsSectionProps> = ({ reveal
         <img
           src={getImageUrl('RYZE/bg-symbol.webp')}
           alt=""
-          style={{ width: `${RYZE_BG_IMG_WIDTH_VW}vw`, maxWidth: 'none' }}
+          style={{
+            width: `${RYZE_BG_IMG_WIDTH_VW}vw`,
+            maxWidth: 'none',
+            // grayscale(1): 원본 이미지 바탕에 섞인 누런/붉은 기를 완전히 빼서 순수 무채색으로 표시
+            filter: 'grayscale(1)',
+          }}
         />
       </div>
 
