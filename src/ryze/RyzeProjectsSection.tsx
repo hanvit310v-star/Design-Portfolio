@@ -62,7 +62,7 @@ const RYZE_DESC_FONT_CSS = 'clamp(8px, 0.22vw + 6.3px, 12px)';
 // 각 카드 안을 채우는 임의의 플레이스홀더 이미지 (picsum 고정 id — 매번 같은 사진)
 // pravatar는 인물 사진만 제공하는 플레이스홀더 서비스 — 카드별로 고정된 인물이 나오도록
 // 서로 다른 img 번호를 지정한다.
-export const RYZE_CARD_IMAGES = ['RYZE/card1.webp', 'RYZE/card2.webp', 'RYZE/card3.png', 'RYZE/card4.webp'];
+export const RYZE_CARD_IMAGES = ['RYZE/card1.webp', 'RYZE/card2.webp', 'RYZE/card3.webp', 'RYZE/card4.webp'];
 // 카드 사진과 배경 심볼은 카드가 마운트되는(=그리드가 채워지는) 순간에야 요청되면, 첫 방문에서는 카드가
 // 들어오는 동안 사진이 비어 있다가 갑자기 나타난다. 앱이 뜬 뒤 한가할 때 미리 받아 디코딩해 둔다
 // (모두 합쳐 약 0.8MB). 같은 파일을 받는 시점만 앞당기는 것이라 전송량은 같다.
