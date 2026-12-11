@@ -731,7 +731,7 @@ const BadgeSection = React.memo(() => {
             Becomes the Core Insight.
           </h2>
           {/* 소개 본문 */}
-          <div className="mt-12">
+          <div className="mt-14">
             <div className="space-y-4 text-base md:text-lg leading-[1.9] text-neutral-400" style={{ fontFamily: "'Pretendard', sans-serif", fontWeight: 400 }}>
               <p>안녕하세요, 디자이너 조한빛입니다.</p>
               <p>
