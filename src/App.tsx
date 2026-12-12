@@ -883,7 +883,7 @@ function Home() {
         </section>
 
         {/* --- Portfolio Section --- */}
-        <section id="portfolio" className="relative bg-[#050505] border-t border-white/10 px-4 pt-24 pb-48 md:px-8 lg:px-20 md:pt-32 md:pb-64">
+        <section id="portfolio" className="relative bg-[#050505] border-t border-white/10 px-4 pt-24 pb-24 md:px-8 lg:px-20 md:pt-32 md:pb-32">
           <div className="max-w-[1680px] mx-auto">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
               <div>
