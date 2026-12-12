@@ -70,6 +70,8 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  /* 프로젝트 상세 페이지(추모·29CM·CGV) 전용 한글 본문 폰트. 글자가 없을 때를 대비해 시스템 한글 폰트를 뒤에 둔다. */
+  --font-pretendard: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
   --font-ivypresto: "Ivy Presto Text", "Cormorant Garamond", ui-serif, Georgia, serif;
 }
 

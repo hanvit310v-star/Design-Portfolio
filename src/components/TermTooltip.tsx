@@ -51,7 +51,7 @@ export const TermTooltip = ({ term, description }: { term: string, description: 
                 transition={{ duration: 0.2 }}
                 className="w-[max-content] max-w-[90vw] sm:max-w-[380px] p-4 bg-[#1a1a1a] border border-white/10 rounded-lg shadow-xl relative pointer-events-auto"
               >
-                <div className="text-xs text-white/80 leading-relaxed font-sans whitespace-normal text-left">
+                <div className="text-[13px] text-white/85 leading-[1.65] font-pretendard break-keep whitespace-normal text-left">
                   {description}
                 </div>
                 <div

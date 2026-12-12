@@ -335,7 +335,7 @@ const ProjectDetail: React.FC = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: 0.4 } }}
       exit={{ opacity: 1, transition: { duration: 0.4 } }}
-      className="relative min-h-screen bg-[#050505] text-white font-sans selection:bg-white/30"
+      className="relative min-h-screen bg-[#050505] text-white font-pretendard selection:bg-white/30"
     >
       {/* Wipe Overlay on Exit */}
       <motion.div
@@ -405,10 +405,10 @@ const ProjectDetail: React.FC = () => {
           transition={{ delay: 0.4, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 flex flex-col items-start max-w-[1600px] w-full mx-auto"
         >
-          <div className="text-[11px] text-white/40 mb-8 flex items-center gap-2 font-semibold font-sans tracking-normal uppercase">
+          <div className="text-[12px] text-white/60 mb-6 flex items-center gap-2 font-semibold font-pretendard tracking-normal uppercase">
             <span>{project.detailSubtitle || project.category}</span>
           </div>
-          <h1 className="text-[34px] font-bold leading-[1.2] tracking-tight max-w-[1200px] font-sans">
+          <h1 className="text-[28px] md:text-[40px] font-bold leading-[1.25] tracking-tight max-w-[1200px] font-pretendard break-keep text-white">
             {project.title}
           </h1>
         </motion.div>
@@ -425,22 +425,22 @@ const ProjectDetail: React.FC = () => {
           <div className="w-full max-w-[1200px] flex flex-col gap-10 md:gap-16">
             <div className="flex flex-col md:flex-row flex-wrap gap-6 md:gap-16 lg:gap-24">
               <div className="flex flex-col gap-3 min-w-[120px]">
-                <span className="text-[13px] text-white/40 uppercase tracking-widest font-medium" style={{ fontFamily: "'Pretendard', sans-serif" }}>기여도</span>
-                <p className="text-sm text-white/80 leading-relaxed font-sans">{project.contribution}</p>
+                <span className="text-[13px] text-white/60 uppercase tracking-[0.04em] font-medium font-pretendard">기여도</span>
+                <p className="text-[16px] text-white/95 font-medium leading-[1.6] font-pretendard break-keep">{project.contribution}</p>
               </div>
               <div className="flex flex-col gap-3 min-w-[120px]">
-                <span className="text-[13px] text-white/40 uppercase tracking-widest font-medium" style={{ fontFamily: "'Pretendard', sans-serif" }}>작업 기간</span>
-                <p className="text-sm text-white/80 leading-relaxed font-sans">{project.duration}</p>
+                <span className="text-[13px] text-white/60 uppercase tracking-[0.04em] font-medium font-pretendard">작업 기간</span>
+                <p className="text-[16px] text-white/95 font-medium leading-[1.6] font-pretendard break-keep">{project.duration}</p>
               </div>
               <div className="flex flex-col gap-3 min-w-[120px]">
-                <span className="text-[13px] text-white/40 uppercase tracking-widest font-medium" style={{ fontFamily: "'Pretendard', sans-serif" }}>프로젝트 속성</span>
-                <p className="text-sm text-white/80 leading-relaxed font-sans">{project.projectProperty}</p>
+                <span className="text-[13px] text-white/60 uppercase tracking-[0.04em] font-medium font-pretendard">프로젝트 속성</span>
+                <p className="text-[16px] text-white/95 font-medium leading-[1.6] font-pretendard break-keep">{project.projectProperty}</p>
               </div>
             </div>
             {project.retrospective && (
-              <div className="flex flex-col gap-3">
-                <span className="text-[13px] text-white/40 uppercase tracking-widest font-medium" style={{ fontFamily: "'Pretendard', sans-serif" }}>회고</span>
-                <div className="text-sm text-white/80 leading-[1.8] font-sans whitespace-pre-line">{project.retrospective}</div>
+              <div className="flex flex-col gap-4 pt-10 md:pt-14 border-t border-white/10">
+                <span className="text-[18px] text-white font-semibold tracking-normal font-pretendard">회고</span>
+                <div className="text-[15px] text-white/75 leading-[1.85] font-pretendard break-keep whitespace-pre-line">{project.retrospective}</div>
               </div>
             )}
           </div>
@@ -487,13 +487,13 @@ const ProjectDetail: React.FC = () => {
                         <button
                           onClick={() => handleTocClick(section.id)}
                           className={`group text-left text-sm mt-4 mb-1 tracking-wide transition-colors pl-6 ${
-                            isParentActive ? 'text-white font-medium' : 'text-white/40 hover:text-white'
+                            isParentActive ? 'text-white font-medium' : 'text-white/55 hover:text-white'
                           }`}
                         >
                           <span className="relative inline-block">
                             {section.parentTitle}
                             {TOC_KO[section.parentTitle] && (
-                              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap text-[11px] font-normal normal-case tracking-[0.02em] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ fontFamily: "'Pretendard', sans-serif" }}>
+                              <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap text-xs font-normal normal-case tracking-[0.02em] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 font-pretendard">
                                 {TOC_KO[section.parentTitle]}
                               </span>
                             )}
@@ -507,7 +507,7 @@ const ProjectDetail: React.FC = () => {
                       } ${isFirstAfterParent ? 'mt-4' : ''} ${
                         isActive 
                           ? 'text-white font-medium' 
-                          : 'text-white/40 hover:text-white'
+                          : 'text-white/55 hover:text-white'
                       }`}
                     >
                       <span 
@@ -518,7 +518,7 @@ const ProjectDetail: React.FC = () => {
                       <span className="relative inline-block transition-colors duration-500">
                         {section.title}
                         {TOC_KO[section.title] && (
-                          <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap text-[11px] font-normal tracking-[0.02em] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ fontFamily: "'Pretendard', sans-serif" }}>
+                          <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 whitespace-nowrap text-xs font-normal tracking-[0.02em] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 font-pretendard">
                             {TOC_KO[section.title]}
                           </span>
                         )}
