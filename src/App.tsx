@@ -867,38 +867,23 @@ function Home() {
         </header>
 
         {/* --- Hero Section --- */}
-        <section ref={heroRef} className="relative h-[110vh] flex flex-col items-center justify-center px-4 md:px-8 lg:px-16 text-center">
+        <section ref={heroRef} className="relative h-[60vh] flex flex-col items-center justify-center px-4 pt-[70px] md:px-8 lg:px-16 text-center">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, ease: "easeOut" }}
             className="flex flex-col items-center"
           >
-            <div className="text-xs uppercase tracking-[0.3em] text-white/60 mb-6 italic">
-              CHO HAN VIT
-            </div>
             <h1
-              className="font-ivypresto text-6xl md:text-8xl lg:text-[140px] font-light leading-[0.9] tracking-tight mb-6 italic"
+              className="font-ivypresto text-5xl md:text-7xl lg:text-[100px] font-light leading-[0.9] tracking-tight italic"
               style={{ textShadow: '0 0 18px rgba(255,255,255,0.35), 0 0 42px rgba(255,255,255,0.18)' }}
             >
               DESIGN ARCHIVE
-            </h1>
-          </motion.div>
-
-          {/* Scroll Indicator */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
-            className="absolute bottom-[76px] flex flex-col items-center gap-[21px]"
-          >
-            <span className="text-xs uppercase tracking-[0.2em] text-neutral-400">Scroll Down</span>
-            <div className="w-[1px] h-10 bg-gradient-to-t from-neutral-400 to-transparent animate-pulse"></div>
-          </motion.div>
+            </h1>          </motion.div>
         </section>
 
         {/* --- Portfolio Section --- */}
-        <section id="portfolio" className="relative bg-[#050505] border-t border-white/10 px-4 py-48 md:px-8 lg:px-20 md:py-64">
+        <section id="portfolio" className="relative bg-[#050505] border-t border-white/10 px-4 pt-24 pb-48 md:px-8 lg:px-20 md:pt-32 md:pb-64">
           <div className="max-w-[1680px] mx-auto">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
               <div>

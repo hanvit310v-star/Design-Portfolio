@@ -102,18 +102,32 @@ export default React.memo(function UnicornBackground({
     let script = document.getElementById(scriptId) as HTMLScriptElement;
 
     if (!script) {
-      script = document.createElement('script');
-      script.id = scriptId;
-      script.src = "https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v2.1.5/dist/unicornStudio.umd.js";
-      // 보안(SRI): CDN 파일이 중간에 바뀌거나 변조되면 브라우저가 실행을 거부한다.
-      // 버전(v2.1.5)을 올리면 이 해시도 새로 계산해야 한다 — index.html의 preload 해시와 같은 값이어야 함.
-      script.integrity = 'sha384-ch7NtxfEm/bCwDAU+IxOlKl8VjcPLnweEOCf1l9HfGVCoek8GceIC5NEgADd8/5p';
-      script.crossOrigin = 'anonymous';
-      script.async = true;
-      script.onload = () => {
-        timeoutId = setTimeout(initUnicorn, delayInit);
+      // 같은 파일을 받을 수 있는 주소 목록. 첫 번째가 실패하면(예: 일부 네트워크/DNS에서 cdn.jsdelivr.net이
+      // 차단된 경우) 다음 주소(jsDelivr 공식 예비 도메인)로 자동 재시도한다. index.html의 CSP script-src에도
+      // 같은 도메인이 허용돼 있어야 한다.
+      const SCRIPT_URLS = [
+        "https://cdn.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v2.1.5/dist/unicornStudio.umd.js",
+        "https://gcore.jsdelivr.net/gh/hiunicornstudio/unicornstudio.js@v2.1.5/dist/unicornStudio.umd.js",
+      ];
+      const loadScript = (urlIndex: number) => {
+        const s = document.createElement('script');
+        s.id = scriptId;
+        s.src = SCRIPT_URLS[urlIndex];
+        // 보안(SRI): CDN 파일이 중간에 바뀌거나 변조되면 브라우저가 실행을 거부한다.
+        // 버전(v2.1.5)을 올리면 이 해시도 새로 계산해야 한다 — index.html의 preload 해시와 같은 값이어야 함.
+        s.integrity = 'sha384-ch7NtxfEm/bCwDAU+IxOlKl8VjcPLnweEOCf1l9HfGVCoek8GceIC5NEgADd8/5p';
+        s.crossOrigin = 'anonymous';
+        s.async = true;
+        s.onload = () => {
+          timeoutId = setTimeout(initUnicorn, delayInit);
+        };
+        s.onerror = () => {
+          s.remove();
+          if (urlIndex + 1 < SCRIPT_URLS.length) loadScript(urlIndex + 1);
+        };
+        document.body.appendChild(s);
       };
-      document.body.appendChild(script);
+      loadScript(0);
     } else {
       // If script is already loaded, init after the delay
       if (window.UnicornStudio) {
