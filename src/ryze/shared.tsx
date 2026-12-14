@@ -245,10 +245,10 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 소리가 깨지지(클리핑) 않는다.
 // RUNWAY — iOS Safari는 audio.volume을 무시하고 항상 1로 틀어서, gain으로 낮추면 아이폰에서만 크게 들렸다.
 // 그래서 파일 자체를 -31.5dB 낮춘 "RYZE Runway (matched).mp3"를 쓰고 gain은 1로 둔다. 체감 음량(LUFS)을
-// 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.13 적용 후 약 -39) ≈ RUNWAY(quiet) -39.0 LUFS.
+// 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.06 적용 후 약 -39.5) ≈ RUNWAY(quiet) -39.0 LUFS.
 // 음량을 더 조절하고 싶으면 원본 "RYZE Runway.mp3"(-7.5 LUFS)에서 ffmpeg -filter:a "volume=값dB"로 다시 만든다.
 export const RYZE_BGM_TRACKS = [
-  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.13, resumable: true },
+  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.06, resumable: true }, // 1.13 → 1.06(약 -0.5dB, 아주 살짝 낮춤)
   { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (matched).mp3', gain: 1, boost: 1, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
