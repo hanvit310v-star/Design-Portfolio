@@ -70,15 +70,25 @@ export default React.memo(function UnicornBackground({
     setIsLoaded(false);
     let timeoutId: NodeJS.Timeout;
 
+    let cancelled = false;
     const initUnicorn = () => {
+      // 이미 정리된(unmount된) 실행의 onload가 뒤늦게 도착하면 무시 — 안 그러면 init이 두 번 겹쳐
+      // 뒤쪽 init의 완료 신호가 오지 않아 페이드인이 시작되지 않는다(개발 모드 StrictMode에서 재현).
+      if (cancelled) return;
       if (window.UnicornStudio && containerRef.current) {
-        // Only init if it hasn't been initialized yet (no canvas child)
-        if (!containerRef.current.querySelector('canvas')) {
-          window.UnicornStudio.init();
-        }
-        killUnicornWatermark();
-        // Fade in slightly after init to prevent sudden pop-in
-        setTimeout(() => setIsLoaded(true), 100);
+        // 이미 canvas가 있으면(=초기화 끝남) 바로 보여주고, 없으면 init()이 장면 데이터를 받아
+        // 실제로 그릴 준비가 끝난 시점(Promise 완료)에 페이드인을 시작한다.
+        // 예전엔 init 호출 0.1초 뒤 무조건 페이드인을 시작해, 장면을 받는 동안 빈 화면이 먼저 밝아졌다.
+        const ready = containerRef.current.querySelector('canvas')
+          ? Promise.resolve()
+          : Promise.resolve(window.UnicornStudio.init());
+        ready
+          .catch(() => {}) // 실패해도 컨테이너는 보이게 둔다(검은 배경 위 오버레이와 동일)
+          .then(() => {
+            if (cancelled) return;
+            killUnicornWatermark();
+            requestAnimationFrame(() => { if (!cancelled) setIsLoaded(true); });
+          });
       }
     };
 
@@ -140,6 +150,7 @@ export default React.memo(function UnicornBackground({
     }
 
     return () => {
+      cancelled = true;
       clearTimeout(timeoutId);
       clearTimeout(stopWatermarkObserver);
       sweeps.forEach(clearTimeout);
@@ -164,7 +175,7 @@ export default React.memo(function UnicornBackground({
 
   return (
     <div className={className}>
-      <div className={`w-full h-full transition-opacity duration-1000 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+      <div className={`w-full h-full transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
         {/* 성능 최적화: 렌더 해상도 dpi 1.0(기본 1.5 대비 픽셀 ~55%↓, 화질 체감 차이 없음).
             fps는 30으로 낮췄을 때 움직임이 매끄럽지 않아 60으로 유지. */}
         <div ref={containerRef} style={{ width, height }} data-us-project={projectId} data-us-dpi="1"></div>

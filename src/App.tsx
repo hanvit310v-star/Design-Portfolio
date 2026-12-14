@@ -836,8 +836,9 @@ function Home() {
           />
           <ScrollRestorer scrollPos={scrollPos} justReturned={justReturned} />
       <UnicornBackground 
-        className="fixed inset-0 z-0 pointer-events-none overflow-hidden scale-115 md:scale-130" 
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden scale-115 md:scale-130"
         hideOnMobile={false}
+        delayInit={0} /* 홈은 페이지 전환 애니메이션을 기다릴 필요가 없어 즉시 시작(기본 600ms 대기 제거) */
       />
 
       {/* Atmospheric Overlays for the Hero Section */}
