@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { getImageUrl, RevealLines, RevealUp, RYZE_AI_WORKFLOW_IMAGES, RYZE_BG, RYZE_FONT, RYZE_INK, RyzeDesignScaleLayer, RyzeNextLink, RYZE_NEXT_BTN_BOTTOM_NO_TOPBTN, RyzeScrollProgress, RyzeWorkIntroContext, useRyzeCompact, useRyzeDesignMetrics } from './shared';
+import { QRCodeSVG } from 'qrcode.react';
 import { RYZE_CARD_COPY, RYZE_CARD_IMAGES, RYZE_GRID_COUNT } from './RyzeProjectsSection';
 import { prefetchRyzeWorkChapterImages } from './RyzeWorkChapterDetail';
 import { getRyzeGalleryBg } from './RyzeWorkGallery';
@@ -45,6 +46,8 @@ const RYZE_OVERVIEW_INTRO_PAGES: {
   // 분류 제목(title) 아래에 "- 항목"이 이어지는 목록. 제목에는 작대기가 붙지 않는다.
   groups?: { title: string; items: string[] }[];
   date?: string;
+  // 패널 남은 공간 가운데에 크게 그려지는 QR 코드의 링크 주소.
+  qr?: string;
 }[] = [
   {
     number: '01',
@@ -64,6 +67,7 @@ const RYZE_OVERVIEW_INTRO_PAGES: {
     number: '02',
     title: 'Duration / Scope',
     body: ['4 Weeks / Solo Project'],
+    qr: 'https://hanvit310v-star.github.io/Design-Portfolio/#/project-new',
   },
   {
     number: '03',
@@ -76,6 +80,9 @@ const RYZE_OVERVIEW_INTRO_PAGES: {
     ],
   },
 ];
+
+// Duration / Scope 패널 QR 코드의 한 변 길이(2560 디자인 캔버스 기준 px).
+const RYZE_OVERVIEW_QR_SIZE = 480;
 
 const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; designCanvasH: number }> = ({ onBack, designScale, designCanvasH }) => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -206,6 +213,24 @@ const RyzeOverviewIntro: React.FC<{ onBack: () => void; designScale: number; des
                   </div>
                 )}
               </div>
+              {page.qr && (
+                // QR 코드 — 제목/본문 아래 남은 공간의 정가운데. RYZE_OVERVIEW_QR_SIZE를 바꾸면 크기가 바뀐다.
+                <motion.div
+                  className="flex-1 flex items-center justify-center"
+                  initial={false}
+                  animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 24 }}
+                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: revealed ? 0.9 : 0 }}
+                >
+                  <QRCodeSVG
+                    value={page.qr}
+                    size={RYZE_OVERVIEW_QR_SIZE}
+                    bgColor="#F5F5F5"
+                    fgColor="#0A0A0A"
+                    level="M"
+                    marginSize={0}
+                  />
+                </motion.div>
+              )}
             </motion.div>
           );
         })}
