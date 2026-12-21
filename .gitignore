@@ -16,6 +16,8 @@ npm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+# macOS 폴더 아이콘 파일(이름이 'Icon' + 보이지 않는 줄바꿈 문자). 끝의 \r 두 개 중 하나는 깃이 줄 끝으로 지운다.
+Icon
 
 # Editor
 .vscode/
@@ -39,3 +41,6 @@ Design.md
 
 # Windows
 desktop.ini
+
+# 원본 이미지(사이트는 public/RYZE/ai-workflow/*.webp를 사용) — 배포 용량을 늘리지 않도록 올리지 않는다
+public/RYZE/AI Workflow/
