@@ -9,6 +9,7 @@ import { HashRouter, Routes, Route, useNavigate, useParams, useLocation } from '
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowUp, Search } from 'lucide-react';
 import UnicornBackground from './components/UnicornBackground';
+import AiArchiveSection from './components/AiArchiveSection';
 import {
   getImageUrl,
   getRyzeHeroPlayed,
@@ -959,6 +960,9 @@ function Home() {
             </div>
           </div>
         </section>
+
+        {/* --- AI Archive 바로가기 (포트폴리오 ↔ 사원증 사이) --- */}
+        <AiArchiveSection />
 
         {/* --- 사원증 애니메이션 --- */}
         <BadgeSection />
