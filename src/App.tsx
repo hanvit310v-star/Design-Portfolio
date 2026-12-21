@@ -856,7 +856,14 @@ function Home() {
             >
               Portfolio
             </a>
-            <a 
+            <a
+              href="#ai-archive"
+              onClick={(e) => scrollToSection(e, 'ai-archive')}
+              className="hover:text-white/80 transition-colors"
+            >
+              AI Archive
+            </a>
+            <a
               href="#resume"
               onClick={(e) => scrollToSection(e, 'resume')}
               onPointerEnter={() => armBadgeEmbed?.()}
