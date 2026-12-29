@@ -247,9 +247,11 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 그래서 파일 자체를 -31.5dB 낮춘 "RYZE Runway (matched).mp3"를 쓰고 gain은 1로 둔다. 체감 음량(LUFS)을
 // 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.06 적용 후 약 -39.5) ≈ RUNWAY(quiet) -39.0 LUFS.
 // 음량을 더 조절하고 싶으면 원본 "RYZE Runway.mp3"(-7.5 LUFS)에서 ffmpeg -filter:a "volume=값dB"로 다시 만든다.
+// FLAGSHIP STORE — RUNWAY와 같은 이유로 원본(-13.6 LUFS)을 파일 자체에서 -25.5dB 낮춰 약 -39 LUFS로 맞췄다.
 export const RYZE_BGM_TRACKS = [
   { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.06, resumable: true }, // 1.13 → 1.06(약 -0.5dB, 아주 살짝 낮춤)
   { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (matched).mp3', gain: 1, boost: 1, resumable: false },
+  { label: '#3) RYZE FLAGSHIP STORE', src: 'RYZE/RYZE Flagship Store (matched).mp3', gain: 1, boost: 1, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
@@ -789,7 +791,7 @@ const RyzeBgmTrackList: React.FC<{ inkColor: string }> = ({ inkColor }) => {
   // 재생 중인 곡에서 시작하고, 곡이 실제로 바뀌면(클릭 등) 그 곡으로 따라간다.
   const [focus, setFocus] = useState(track);
   useEffect(() => setFocus(track), [track]);
-  // 곡 순서는 고정(#1, #2)이고, focus 곡이 창의 가운데 슬롯(위 peek 높이만큼 내려온 자리)에
+  // 곡 순서는 고정(RYZE_BGM_TRACKS 배열 순서)이고, focus 곡이 창의 가운데 슬롯(위 peek 높이만큼 내려온 자리)에
   // 오도록 줄 전체를 위/아래로 슬라이드한다 — 이전 곡은 위(또는 아래)로 밀려나 걸쳐 보이는
   // 상태로 남고, 고른 곡이 토글 옆 자리로 올라온다.
   const stripY = RYZE_BGM_PEEK_H - focus * (RYZE_BGM_ROW_H + RYZE_BGM_ROW_GAP);
