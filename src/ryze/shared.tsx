@@ -247,13 +247,16 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 그래서 파일 자체를 -31.5dB 낮춘 "RYZE Runway (matched).mp3"를 쓰고 gain은 1로 둔다. 체감 음량(LUFS)을
 // 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.06 적용 후 약 -39.5) ≈ RUNWAY(quiet) -39.0 LUFS.
 // 음량을 더 조절하고 싶으면 원본 "RYZE Runway.mp3"(-7.5 LUFS)에서 ffmpeg -filter:a "volume=값dB"로 다시 만든다.
-// FLAGSHIP STORE — RUNWAY와 같은 이유로 원본(-13.6 LUFS)을 파일 자체에서 -25.5dB 낮춰 약 -39 LUFS로 맞췄다.
+// FLAGSHIP STORE — RUNWAY와 같은 이유로 원본(-13.6 LUFS)을 파일 자체에서 -22.5dB 낮췄다. 저음 비중이 큰 곡이라 LUFS를
+// 똑같이(-39) 맞추면 작게 들려서, 200Hz 이상 음역의 음량이 SHOWROOM과 같아지도록 3dB 높게(약 -36 LUFS) 잡았다.
+// AFTERHOURS — 같은 기준으로 원본(-14.5 LUFS)을 파일 자체에서 -22.5dB 낮췄다(약 -37 LUFS).
 export const RYZE_BGM_TRACKS = [
   { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.06, resumable: true }, // 1.13 → 1.06(약 -0.5dB, 아주 살짝 낮춤)
   { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (matched).mp3', gain: 1, boost: 1, resumable: false },
-  { label: '#3) RYZE FLAGSHIP STORE', src: 'RYZE/RYZE Flagship Store (matched).mp3', gain: 1, boost: 1, resumable: false },
+  { label: '#3) RYZE FLAGSHIP STORE', src: 'RYZE/RYZE Flagship Store (matched).mp3', gain: 1, boost: 1, resumable: true },
+  { label: '#4) RYZE AFTERHOURS', src: 'RYZE/RYZE Afterhours (matched).mp3', gain: 1, boost: 1, resumable: false },
 ] as const;
-// resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(Brand & Visuals에 들어갔다 나올 때) 이 곡은 처음으로
+// resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(예: 메인 → Planning → 메인) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
 // 곡을 바꾸거나 재생/정지 토글할 때의 페이드 시간 — 뚝 끊기지 않고 음량이 부드럽게
 // 빠지고(out) 들어오게(in) 한다. RYZE 영역을 완전히 벗어날 때는 기존대로 1초.
@@ -589,15 +592,22 @@ export const markRyzeHeroPlayed = () => {
   ryzeHeroPlayed = true;
 };
 
+// 화면별 자동 재생 곡(RYZE_BGM_TRACKS 인덱스 = 곡 번호 - 1). 표에 없는 RYZE 화면(메인, Overview, Work 목록)은
+// 메인 음악 #3 FLAGSHIP STORE. 같은 곡을 쓰는 화면끼리 이동하면 끊기지 않고 이어진다.
+const RYZE_MAIN_TRACK = 2;
+const RYZE_ROUTE_TRACKS: Record<string, number> = {
+  '/projects/2/planning': 0, // Planning — #1 SHOWROOM
+  '/projects/2/brand-design': 3, // Brand & Visuals — #4 AFTERHOURS
+  '/projects/2/content-design': 2, // Content Design — #3 FLAGSHIP STORE
+  '/projects/3': 2, // AI Workflow Deep-dive — #3 FLAGSHIP STORE
+  '/projects/4': 0, // Reflection — #1 SHOWROOM
+};
 // RYZE 관련 페이지("/project-new"와 그 안의 카드 상세 "/projects/:n") 사이를 이동하는
 // 동안에는 BGM이 끊기지 않아야 하므로, 개별 페이지 컴포넌트가 아니라 라우트 상위(AppRoutes)에서
 // pathname을 관찰해 "RYZE 프로젝트 영역에 있는지"가 바뀔 때만 재생/정지한다.
 export function useRyzeBgm(pathname: string) {
   const isRyzePage = pathname === '/project-new' || pathname.startsWith('/projects/');
-  // 브랜드 & 비주얼, 콘텐츠 디자인 챕터 화면에서는 #3 FLAGSHIP STORE를 쓴다 — 두 챕터 사이를 오갈 때는 같은 곡이라
-  // 끊기지 않고 이어지고, 두 챕터를 벗어나면 다시 #1 SHOWROOM으로 돌아간다(그 외 화면의 기본 곡은 SHOWROOM).
-  const isBrandChapter = /^\/projects\/[^/]+\/(brand-design|content-design)$/.test(pathname);
-  const sectionTrack = isBrandChapter ? 2 : 0;
+  const sectionTrack = RYZE_ROUTE_TRACKS[pathname] ?? RYZE_MAIN_TRACK;
   const wasRyzePage = useRef(false);
   // 탭이 숨겨지기 직전에 실제로 재생 중이었는지 — 사용자가 토글 버튼으로 직접 정지해둔 상태라면
   // 탭이 다시 보여도 멋대로 재생을 재개하지 않기 위해 필요하다.
@@ -605,7 +615,7 @@ export function useRyzeBgm(pathname: string) {
 
   useEffect(() => {
     if (isRyzePage && !wasRyzePage.current) {
-      // RYZE 영역 진입 — 모든 곡을 처음 상태로 되돌리고 #1 곡을 처음부터 재생 시작
+      // RYZE 영역 진입 — 모든 곡을 처음 상태로 되돌리고 그 화면의 곡을 처음부터 재생 시작
       ryzeInArea = true;
       ryzeDucked = false;
       disarmRyzeAutoplayUnlock();
