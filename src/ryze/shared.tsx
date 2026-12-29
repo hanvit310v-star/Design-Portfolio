@@ -912,10 +912,12 @@ const RyzeBgmTrackList: React.FC<{ inkColor: string }> = ({ inkColor }) => {
 // 색 규칙: 토글 바로 뒤에 실제로 그려진 화면(이미지/영상 픽셀·배경색)의 밝기를 실시간으로 읽어
 // (useRyzeBackdropIsDark — Next 버튼과 같은 감지기) 어두우면 밝은 알약, 밝으면 어두운 알약으로
 // 자동 반전한다. 호출부가 화면별로 따로 정해주던 onDarkBg는 이제 "첫 측정 전 초기값"일 뿐이다.
-export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean }> = ({ onDarkBg = true }) => {
+// 단, lockColor를 주면 자동 반전을 끄고 onDarkBg 값 그대로 색을 고정한다(예: Work 목록은 항상 하얀 알약).
+export const RyzeMusicToggleWithLabel: React.FC<{ onDarkBg?: boolean; lockColor?: boolean }> = ({ onDarkBg = true, lockColor = false }) => {
   const [hovered, setHovered] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const isDarkBackdrop = useRyzeBackdropIsDark(rootRef, onDarkBg);
+  const measuredDark = useRyzeBackdropIsDark(rootRef, onDarkBg);
+  const isDarkBackdrop = lockColor ? onDarkBg : measuredDark;
   const inkColor = isDarkBackdrop ? '#F9FAFB' : '#0A0A0A';
   return (
     // select-none: 곡명/토글은 일반 텍스트라 클릭하면 브라우저가 그 자리에 선택(캐럿) 위치를 만들어

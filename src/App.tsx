@@ -1085,7 +1085,8 @@ function AppRoutes() {
         // 옮겼다. 라벨이 옆으로 늘어날 수 있어야 하므로 너비는 고정하지 않는다(64×56 박스는
         // RyzeMusicToggleWithLabel 내부에 있다).
         <div className="fixed z-30 top-[14px] right-3 md:right-5">
-          <RyzeMusicToggleWithLabel onDarkBg={bgmToggleOnDarkBg} />
+          {/* Work 목록(/projects/2)은 배경 사진의 밝은 부분 때문에 검게 뒤집히지 않도록 하얀 알약으로 고정한다. */}
+          <RyzeMusicToggleWithLabel onDarkBg={bgmToggleOnDarkBg} lockColor={location.pathname === '/projects/2'} />
         </div>
       )}
     </RyzeWorkIntroContext.Provider>
