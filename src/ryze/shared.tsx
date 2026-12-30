@@ -244,8 +244,9 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // 파일을 다시 인코딩하지 않으므로 음질 손실이 없다. SHOWROOM은 피크가 -27dB라 1.26배(+2dB)로 키워도
 // 소리가 깨지지(클리핑) 않는다.
 // RUNWAY — iOS Safari는 audio.volume을 무시하고 항상 1로 틀어서, gain으로 낮추면 아이폰에서만 크게 들렸다.
-// 그래서 파일 자체를 -31.5dB 낮춘 "RYZE Runway (matched).mp3"를 쓰고 gain은 1로 둔다. 체감 음량(LUFS)을
-// 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.06 적용 후 약 -39.5) ≈ RUNWAY(quiet) -39.0 LUFS.
+// 그래서 파일 자체를 -30.5dB 낮춘 "RYZE Runway (matched).mp3"를 쓰고 gain은 1로 둔다. 체감 음량(LUFS)을
+// 측정해 맞췄다: SHOWROOM -40.0 LUFS(boost 1.06 적용 후 약 -39.5) ≈ RUNWAY -38.0 LUFS(저음을 뺀
+// 스피커 체감 음량이 다른 곡보다 작아 -31.5dB → -30.5dB로 1dB 올림).
 // 음량을 더 조절하고 싶으면 원본 "RYZE Runway.mp3"(-7.5 LUFS)에서 ffmpeg -filter:a "volume=값dB"로 다시 만든다.
 // FLAGSHIP STORE — RUNWAY와 같은 이유로 원본(-13.6 LUFS)을 파일 자체에서 -22.5dB 낮췄다. 저음 비중이 큰 곡이라 LUFS를
 // 똑같이(-39) 맞추면 작게 들려서, 200Hz 이상 음역의 음량이 SHOWROOM과 같아지도록 3dB 높게(약 -36 LUFS) 잡았다.
