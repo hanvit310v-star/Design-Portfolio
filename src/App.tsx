@@ -11,6 +11,7 @@ import { ArrowRight, ArrowUp, Search } from 'lucide-react';
 import UnicornBackground from './components/UnicornBackground';
 import AiArchiveSection from './components/AiArchiveSection';
 import SideProjects from './components/SideProjects';
+import ContactWidget from './components/ContactWidget';
 import {
   getImageUrl,
   getRyzeHeroPlayed,
@@ -209,7 +210,18 @@ const ScrollToTopButton = React.memo(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const buttonClassName = `fixed bottom-8 right-8 z-50 w-12 h-12 rounded-full bg-[#1a1a1a] border border-white/10 flex items-center justify-center text-white/60 ${
+    isRyze
+      ? 'transition-[background-color,border-color,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#F5F5F0] hover:border-[#0A0A0A] hover:text-[#0A0A0A]'
+      : 'transition-colors hover:text-white hover:border-white/40 hover:bg-white/10'
+  }`;
+  // 프로젝트 상세(/project/:id)에서는 탑버튼 위에 돋보기도 함께 떠서 문의 버튼이 한 칸 더 올라간다.
+  const buttonsBelowContact = showTopBtn ? (pathname.startsWith('/project/') ? 2 : 1) : 0;
+
   return (
+    <>
+    {/* RYZE는 화면 전체를 쓰는 연출이 많아, 문의 버튼을 탑버튼이 보일 때만 함께 띄운다. */}
+    <ContactWidget visible={!isRyze || showTopBtn} below={buttonsBelowContact} buttonClassName={buttonClassName} />
     <AnimatePresence>
       {showTopBtn && (
         <motion.button
@@ -220,17 +232,14 @@ const ScrollToTopButton = React.memo(() => {
           whileHover={isRyze ? { scale: 1.08 } : undefined}
           whileTap={isRyze ? { scale: 0.94 } : undefined}
           onClick={scrollToTop}
-          className={`fixed bottom-8 right-8 z-50 w-12 h-12 rounded-full bg-[#1a1a1a] border border-white/10 flex items-center justify-center text-white/60 ${
-            isRyze
-              ? 'transition-[background-color,border-color,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#F5F5F0] hover:border-[#0A0A0A] hover:text-[#0A0A0A]'
-              : 'transition-colors hover:text-white hover:border-white/40 hover:bg-white/10'
-          }`}
+          className={buttonClassName}
           aria-label="Scroll to top"
         >
           <ArrowUp className="w-5 h-5" />
         </motion.button>
       )}
     </AnimatePresence>
+    </>
   );
 });
 

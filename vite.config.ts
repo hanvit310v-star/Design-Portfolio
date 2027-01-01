@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig, type Plugin} from 'vite';
+import {CONTACT_ENDPOINT} from './src/data/contact';
 
 // ── 보안 정책(CSP, Content-Security-Policy) ─────────────────────────────────────
 // "이 사이트가 어떤 출처의 스크립트·폰트·이미지·통신만 쓸 수 있는지" 브라우저에 알려주는 허용 목록.
@@ -20,7 +21,7 @@ const PROD_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdn.fontshare.com",
   "img-src 'self' data: blob: https://assets.unicorn.studio https://storage.googleapis.com https://framerusercontent.com",
   "media-src 'self' data: blob:",
-  "connect-src 'self' https://storage.googleapis.com https://assets.unicorn.studio https://cdn.jsdelivr.net",
+  `connect-src 'self' https://storage.googleapis.com https://assets.unicorn.studio https://cdn.jsdelivr.net ${CONTACT_ENDPOINT}`.trim(),
   "worker-src 'self' blob:",
   "frame-src 'self'",
   "object-src 'none'",

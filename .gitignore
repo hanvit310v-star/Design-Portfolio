@@ -9,6 +9,10 @@ dist/
 .env.local
 .env.*.local
 
+# 문의 중계 서버(Cloudflare) 로컬 파일
+.wrangler/
+.dev.vars
+
 # Logs
 *.log
 npm-debug.log*

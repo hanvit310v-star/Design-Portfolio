@@ -1,0 +1,16 @@
+# 문의 중계 서버(Cloudflare Workers) 설정. 배포는 `npm run contact-setup`이 대신 해준다.
+# 비밀 키(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)는 여기에 적지 않는다. 저장소가 공개라서 Cloudflare에만 보관한다.
+name = "portfolio-contact"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+# 같은 방문자(IP)는 1분에 3번까지만 보낼 수 있다
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 3
+  period = 60

@@ -10,7 +10,8 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "lock-file": "node scripts/lock-file.mjs",
-    "lock-password": "node scripts/lock-password.mjs"
+    "lock-password": "node scripts/lock-password.mjs",
+    "contact-setup": "node scripts/contact-setup.mjs"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",
