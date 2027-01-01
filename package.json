@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "lock-file": "node scripts/lock-file.mjs"
+    "lock-file": "node scripts/lock-file.mjs",
+    "lock-password": "node scripts/lock-password.mjs"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",

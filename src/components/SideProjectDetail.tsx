@@ -1,17 +1,18 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { formatSideDate, sideTitleClass, type SideProject } from '../data/sideProjects';
+import { formatSideDate, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 import LockedFile from './LockedFile';
 
 // 사이드 프로젝트 공통 상세 팝업. 홈 위에 떠서 주소가 바뀌지 않고, 모든 작업이 이 틀 하나를 함께 쓴다.
 // 열고 닫는 것은 SideProjects.tsx가 맡는다(AnimatePresence로 감싸 닫힐 때도 부드럽게 사라진다).
+// 글꼴은 메인 프로젝트 상세(App.tsx의 ProjectDetail)와 같은 Pretendard다.
 // 내용은 src/data/sideProjects.ts에서 채우고, 비어 있는 칸은 화면에서 숨긴다.
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] gap-6 lg:gap-16 pt-14 md:pt-20">
-    <h2 className="font-ivypresto font-light italic text-[34px] leading-tight">{title}</h2>
+    <h2 className="text-[20px] md:text-[22px] font-semibold leading-tight">{title}</h2>
     <div className="min-w-0">{children}</div>
   </section>
 );
@@ -55,7 +56,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
       aria-label={project.title}
       onCancel={(e) => { e.preventDefault(); onClose(); }} // Esc
       onClose={(e) => { if (!e.currentTarget.open) onClose(); }} // 브라우저가 직접 닫은 경우
-      className="fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none overflow-hidden bg-transparent text-white font-sans selection:bg-white/30 outline-none backdrop:bg-transparent"
+      className="fixed inset-0 m-0 p-0 w-full h-full max-w-none max-h-none overflow-hidden bg-transparent text-white font-pretendard selection:bg-white/30 outline-none backdrop:bg-transparent"
     >
       <motion.div
         initial={{ opacity: 0 }}
@@ -82,10 +83,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
         </button>
         {/* key: Next로 작업이 바뀌면 맨 위부터 다시 보여준다 */}
         <div key={project.id} className="ryze-no-scrollbar h-full overflow-y-auto overscroll-contain px-4 md:px-10 lg:px-16 pt-6 md:pt-12 pb-20 md:pb-24">
-          <h1
-            className={`pr-14 md:pr-16 mb-6 md:mb-10 text-[44px] md:text-[80px] leading-[1.08] md:leading-[1.08] break-keep ${sideTitleClass(project.title)}`}
-            style={{ textShadow: '0 0 18px rgba(255,255,255,0.3)' }}
-          >
+          <h1 className="pr-14 md:pr-16 mb-6 md:mb-10 text-[28px] md:text-[40px] font-bold leading-[1.25] tracking-tight break-keep">
             {project.title}
           </h1>
 
@@ -146,7 +144,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
             <Section title="Files">
               <ul className="flex flex-col gap-3">
                 {project.files.map((file) => (
-                  <li key={file.label}><LockedFile file={file} /></li>
+                  <li key={file.name}><LockedFile file={file} /></li>
                 ))}
               </ul>
             </Section>
@@ -154,7 +152,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
 
           {next && (
             <Section title="Next">
-              <button type="button" onClick={() => onSelect(next.id)} className={`text-left cursor-pointer text-[34px] md:text-[46px] leading-tight md:leading-tight text-white/80 hover:text-white transition-colors break-keep ${sideTitleClass(next.title)}`}>
+              <button type="button" onClick={() => onSelect(next.id)} className="text-left cursor-pointer text-[22px] md:text-[28px] font-bold leading-[1.25] tracking-tight text-white/80 hover:text-white transition-colors break-keep">
                 {next.title}
               </button>
             </Section>

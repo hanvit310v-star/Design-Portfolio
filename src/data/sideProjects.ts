@@ -13,7 +13,7 @@ export interface SideProcessStep {
 }
 
 export interface SideFile {
-  label: string;
+  name: string; // 원본 파일 이름 그대로 (확장자 포함)
   type: string; // 이름 아래에 작게 표시 (예: 'PDF', 'Figma')
   size?: string; // 원본 파일 크기 (예: '9.6KB')
   path?: string; // npm run lock-file로 잠근 .enc 파일 (예: 'side/files/이름.enc'). 비밀번호가 맞아야 받을 수 있다. 없으면 '준비 중'
@@ -22,7 +22,7 @@ export interface SideFile {
 // 파일 경로는 모두 public/ 기준이다. ?가 붙은 칸은 비워 두면 화면에서 그 부분이 숨겨진다.
 export interface SideProject {
   id: string; // 작업을 구분하는 이름. 서로 겹치지 않게 영문·숫자·하이픈으로 쓴다.
-  title: string; // 영어 제목은 Ivy Presto 이탤릭, 한글이 섞이면 Pretendard로 보인다.
+  title: string;
   category: SideCategory; // 대표 분류 하나만
   date: string; // 게시일 'YYYY-MM-DD'. 화면에 표시하고 날짜순 정렬에도 쓴다.
   thumbnail: string; // 책장 이미지. 상세 팝업의 대표 이미지(영상이 있으면 재생 전 화면)로도 쓴다.
@@ -52,7 +52,7 @@ export const SIDE_PROJECTS: SideProject[] = [
     video: 'side/toss-card-4k.mp4',
     overview:
       '“토스 카드, 나다움을 고르다”를 주제로 만든 25초 모션그래픽입니다. 누구나 자신에게 맞는 카드를 스스로 고른다는 생각에서 출발해, 카드마다 디자인에 담긴 배려를 장면별로 보여 줍니다.\n\n토스의 공식 광고가 아닌 개인 연습 작업입니다.',
-    files: [{ label: '작업 지시서', type: 'MD', size: '9.6KB', path: 'side/files/toss-card-brief.enc' }],
+    files: [{ name: '작업지시서_토스카드.md', type: 'MD', size: '29.1KB', path: 'side/files/toss-card-brief.enc' }],
   },
 ];
 
@@ -62,7 +62,3 @@ export const EMPTY_CARDS = 5;
 
 // 게시일 표시: '2027-01-01' → '2027.01.01'
 export const formatSideDate = (date: string) => date.replace(/-/g, '.');
-
-// 한글이 섞인 제목은 Ivy Presto에 글자가 없어 어색한 대체 글꼴로 보이므로 Pretendard로 바꿔 쓴다.
-export const sideTitleClass = (title: string) =>
-  /[\u3131-\uD79D]/.test(title) ? 'font-pretendard font-semibold tracking-tight' : 'font-ivypresto font-light italic';

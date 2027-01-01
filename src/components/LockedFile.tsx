@@ -3,28 +3,36 @@ import React, { useId, useState } from 'react';
 import type { SideFile } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 
-// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 카드(문서 아이콘 + 이름 + 형식·크기). 누르면 비밀번호 칸이 펼쳐진다.
+// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 카드(문서 아이콘 + 원본 파일 이름 + 형식·크기). 누르면 비밀번호 칸이 펼쳐진다.
 // 서버가 없는 사이트라 "맞는지 검사"하는 대신, 암호화된 파일(.enc)을 브라우저에서 비밀번호로 직접 푼다.
-// 비밀번호(숫자 6자리)가 틀리면 풀리지 않는다. 잠그는 쪽은 scripts/lock-file.mjs
+// 비밀번호(숫자 6자리)로 key.json의 열쇠(개인 키)를 풀고, 그 열쇠로 파일을 연다. 틀리면 열쇠가 풀리지 않는다.
+// 잠그는 쪽은 scripts/lock-file.mjs, 비밀번호를 정하는 쪽은 scripts/lock-password.mjs
 
-const MAGIC = 'SIDE1';
-const ITERATIONS = 3_000_000; // scripts/lock-file.mjs와 같아야 한다
+const MAGIC = 'SIDE2';
 
 class WrongPassword extends Error {}
 
+const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+
 const unlock = async (path: string, password: string) => {
-  const res = await fetch(getImageUrl(path));
+  // 파일이나 비밀번호를 바꾼 직후에도 예전 것을 쓰지 않도록 항상 최신인지 확인한다
+  const [keyRes, res] = await Promise.all(['side/files/key.json', path].map((p) => fetch(getImageUrl(p), { cache: 'no-cache' })));
+  if (!keyRes.ok || !res.ok) throw new Error('파일을 찾을 수 없음');
+  const lock = await keyRes.json();
   const data = new Uint8Array(await res.arrayBuffer());
-  if (!res.ok || new TextDecoder().decode(data.slice(0, 5)) !== MAGIC) throw new Error('잠긴 파일이 아님');
+  if (new TextDecoder().decode(data.slice(0, 5)) !== MAGIC) throw new Error('잠긴 파일이 아님');
 
   const { subtle } = window.crypto;
-  const base = await subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
-  const key = await subtle.deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: data.slice(5, 21), iterations: ITERATIONS },
+  const base = await subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const wrapper = await subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: fromBase64(lock.salt), iterations: lock.iterations },
     base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
   );
-  const plain = await subtle.decrypt({ name: 'AES-GCM', iv: data.slice(21, 33) }, key, data.slice(33))
+  const pkcs8 = await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(lock.iv) }, wrapper, fromBase64(lock.privateKey))
     .catch(() => { throw new WrongPassword(); });
+  const rsa = await subtle.importKey('pkcs8', pkcs8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const aes = await subtle.importKey('raw', await subtle.decrypt({ name: 'RSA-OAEP' }, rsa, data.slice(5, 389)), 'AES-GCM', false, ['decrypt']);
+  const plain = await subtle.decrypt({ name: 'AES-GCM', iv: data.slice(389, 401) }, aes, data.slice(401));
   const nameEnd = 2 + new DataView(plain).getUint16(0);
   return { name: new TextDecoder().decode(plain.slice(2, nameEnd)), blob: new Blob([plain.slice(nameEnd)]) };
 };
@@ -46,7 +54,7 @@ const FileInfo = ({ file, note }: { file: SideFile; note?: string }) => (
       <FileText size={20} strokeWidth={1.5} aria-hidden="true" />
     </span>
     <span className="min-w-0 flex-1">
-      <span className="block text-[15px] font-medium leading-snug break-keep">{file.label}</span>
+      <span className="block text-[15px] font-medium leading-snug [overflow-wrap:anywhere]">{file.name}</span>
       <span className="block mt-0.5 text-[13px] leading-snug text-white/60">{[file.type, file.size, note].filter(Boolean).join(' · ')}</span>
     </span>
   </>
@@ -105,7 +113,7 @@ const LockedFile = ({ file }: { file: SideFile }) => {
               maxLength={6}
               autoFocus
               autoComplete="off"
-              aria-label={`${file.label} 관리자 비밀번호 6자리`}
+              aria-label={`${file.name} 관리자 비밀번호 6자리`}
               aria-describedby={`${id}-message`}
               aria-invalid={status === 'wrong'}
               placeholder="관리자 비밀번호 6자리"

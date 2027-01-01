@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, formatSideDate, sideTitleClass, type SideCategory, type SideProject } from '../data/sideProjects';
+import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, formatSideDate, type SideCategory, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 import SideProjectDetail from './SideProjectDetail';
 
@@ -10,6 +10,9 @@ import SideProjectDetail from './SideProjectDetail';
 // 내용은 src/data/sideProjects.ts에서만 수정한다 — 작업 개수에 맞춰 책장 폭이 자동으로 정해진다:
 //   적을 때  : 책장이 작업 수만큼만 차지하고, 남는 오른쪽에 제목·소개가 들어간다
 //   많을 때  : 책장이 가로를 꽉 채우고 책등이 점점 얇아진다(최소 폭부터는 옆으로 스크롤)
+
+// 작업 제목은 메인 프로젝트 카드 제목(App.tsx)과 같은 글꼴·굵기·크기를 쓴다.
+const TITLE = 'font-sans text-xl md:text-2xl font-semibold tracking-tight leading-snug break-keep';
 
 type Filter = 'All' | SideCategory;
 type Sort = 'newest' | 'oldest';
@@ -333,7 +336,7 @@ const SideProjects = React.memo(() => {
           <div className={`absolute bottom-0 right-0 ${animated ? 'side-fade is-late' : ''}`} style={{ left: shelf.total + INFO_GAP }}>
             <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade w-fit cursor-pointer">
               <span className="block text-sm text-white/60">{active.category} · <time dateTime={active.date}>{formatSideDate(active.date)}</time></span>
-              <h3 className={`mt-3 text-[32px] lg:text-[44px] leading-[1.15] lg:leading-[1.15] break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
+              <h3 className={`mt-3 ${TITLE}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
               {active.overview && (
                 <p className="mt-4 max-w-[30em] text-[15px] leading-[1.8] text-white/70 break-keep line-clamp-4">{active.overview}</p>
               )}
@@ -345,7 +348,7 @@ const SideProjects = React.memo(() => {
       {needsCaption && (
         <div className={`mt-5 min-h-[58px] md:min-h-10 ${shelf.hasInfo ? 'invisible' : ''}`}>
           <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade cursor-pointer flex flex-wrap items-baseline gap-x-5 gap-y-1 w-fit">
-            <h3 className={`w-full md:w-auto text-[26px] md:text-3xl leading-tight md:leading-tight break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
+            <h3 className={`w-full md:w-auto ${TITLE}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
             <span className="text-sm text-white/60">{active.category} · <time dateTime={active.date}>{formatSideDate(active.date)}</time></span>
           </div>
         </div>
