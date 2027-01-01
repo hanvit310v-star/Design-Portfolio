@@ -59,9 +59,11 @@ src/
     SideProjects.tsx        — 홈의 사이드 프로젝트 책장 (모양은 index.css의 .side-shelf/.side-spine)
     SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 팝업 (홈 위에 뜸, 라우트 없음)
     LockedFile.tsx          — 비밀번호로 푸는 첨부 파일 카드
+    ContactWidget.tsx       — 우하단 문의 버튼 + 채팅창 모양 패널 (탑 버튼 위)
   data/
     projects.tsx            — PROJECTS 배열, Project 타입, TOC_KO(목차 한글 라벨)
     sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 팝업 내용)
+    contact.ts              — 문의 중계 서버 주소 (contact-setup이 자동으로 채움)
   ryze/                     — RYZE 케이스 스터디 전용 (아래 "RYZE 케이스 스터디" 참고)
     shared.tsx
     RyzeHero.tsx
@@ -97,6 +99,10 @@ src/
 - 닫기 버튼, 바깥 누르기, Esc, 뒤로 가기로 닫히고 보던 스크롤 위치가 그대로여야 한다.
 - 영상, 첨부 파일, 제작 과정 글을 담는다. 모든 작업이 `SideProjectDetail.tsx` 공통 틀을 함께 쓰고, 비어 있는 칸은 숨긴다.
 
+**Process 이미지**
+- Overview 바로 다음에 "Process" 제목을 두고, 이미지를 가로로 꽉 채워 위에서 아래로 틈 없이 이어 붙인다(메인 프로젝트 상세와 같은 방식).
+- PC에는 가로형(`side/process/`), 휴대폰(767px 이하)에는 세로형(`side/process-mobile/`)이 자동으로 보인다. `images`에 `src`·`mobile`·`alt`를 함께 적고 `node scripts/gen-image-sizes.mjs`를 실행한다.
+
 **첨부 파일 — 비밀번호가 맞아야만 다운로드**
 - 저장소가 공개라서 첨부 파일 원본을 `public/`이나 저장소에 넣지 않는다. 암호화한 `.enc`만 올린다.
 - 모양은 노션 첨부 파일처럼 문서 아이콘 + 이름 + 형식·크기가 한 카드로 보이게 한다. 이름은 원본 파일 이름을 그대로 쓰되 확장자는 빼고, 확장자는 아래 줄의 형식 자리에만 적는다(예: `작업지시서_토스카드` / `MD · 29.1KB`). 다운로드되는 파일에는 확장자가 그대로 붙는다. "비밀번호 필요" 같은 문구는 넣지 않고, 누르면 비밀번호 칸이 펼쳐진다.
@@ -113,6 +119,16 @@ src/
 2. `src/data/sideProjects.ts`의 `SIDE_PROJECTS`에 항목을 추가한다. `date`는 게시일(`YYYY-MM-DD`)이고, `ratio`는 이미지 가로÷세로 값이다.
 3. 빈 카드가 남아 있으면 `EMPTY_CARDS`를 추가한 작업 수만큼 줄인다.
 4. 영상 작업은 파일을 셋으로 나눈다: `preview`(호버용, 무음, 짧고 가볍게 약 1MB) / `video`(팝업 본편, 소리 포함. 토스 카드는 사용자 요청으로 웹용 4K 약 30MB) / `thumbnail`(재생 전 이미지). GitHub는 파일 하나가 100MB를 넘으면 거부하므로 용량을 줄인 웹용 파일을 쓴다.
+
+## 문의 기능 — 텔레그램 알림
+
+흐름: `ContactWidget.tsx` → 중계 서버(`contact-worker/`, Cloudflare Workers) → 텔레그램 봇 → 사용자 휴대폰. 사용자가 텔레그램 수신과 "문의 남기기"(답장은 이메일로) 방식을 정했다.
+
+- 버튼은 탑 버튼 바로 위에 둔다. 프로젝트 상세에서는 돋보기 위로 한 칸 더 올라가고, RYZE에서는 탑 버튼이 보일 때만 함께 나온다(`App.tsx`의 `ScrollToTopButton`).
+- 봇 토큰과 대화 번호는 Cloudflare 비밀 값으로만 보관한다. 저장소가 공개라서 코드·문서·커밋·대화에 적지 않는다.
+- 설정과 중계 서버 재배포는 사용자가 터미널에서 `npm run contact-setup`으로 한다(토큰 입력과 Cloudflare 로그인이 필요함).
+- `contact.ts`의 주소가 비어 있으면 배포 사이트에는 문의 버튼이 나오지 않는다. 주소는 `vite.config.ts`의 CSP에도 자동으로 들어간다.
+- 글자 수 제한을 바꾸면 패널의 `maxLength`와 `contact-worker/src/index.js`의 `MAX`를 함께 바꾼다.
 
 ## RYZE 케이스 스터디 — 파일 위치
 

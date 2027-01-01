@@ -1,6 +1,6 @@
-// 프로젝트 상세(추모·29cm·CGV) 이미지의 가로·세로 픽셀 크기 목록을 만든다.
+// 프로젝트 상세(추모·29cm·CGV)와 사이드 프로젝트 Process 이미지의 가로·세로 픽셀 크기 목록을 만든다.
 //   실행: node scripts/gen-image-sizes.mjs
-// → src/data/imageSizes.ts 를 다시 쓴다. public/ 아래 Choomo·29CM·CGV 폴더의 이미지를 교체·추가했다면 한 번 실행한다.
+// → src/data/imageSizes.ts 를 다시 쓴다. public/ 아래 FOLDERS에 적힌 폴더의 이미지를 교체·추가했다면 한 번 실행한다.
 //
 // 왜 필요한가: <img>에 크기 정보가 없으면 이미지가 도착하기 전까지 높이가 0이라, 아직 안 받은 이미지들이 한 지점에
 // 겹쳐 있다가 그 근처로 스크롤하는 순간 전부 한꺼번에 요청·디코딩돼 버벅이고, 페이지 길이도 계속 바뀐다.
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 // fileURLToPath — 폴더 이름에 한글·공백이 있어도 올바른 경로로 바꾼다(URL 그대로 쓰면 %E1… 로 깨짐).
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FOLDERS = ['Choomo', '29CM', 'CGV'];
+const FOLDERS = ['Choomo', '29CM', 'CGV', 'side/process', 'side/process-mobile'];
 const OUT = path.join(ROOT, 'src/data/imageSizes.ts');
 
 function sizeOf(buf) {

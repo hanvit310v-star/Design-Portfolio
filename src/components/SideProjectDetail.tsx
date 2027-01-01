@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { IMAGE_SIZES } from '../data/imageSizes';
 import { formatSideDate, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 import LockedFile from './LockedFile';
@@ -10,9 +11,11 @@ import LockedFile from './LockedFile';
 // 글꼴은 메인 프로젝트 상세(App.tsx의 ProjectDetail)와 같은 Pretendard다.
 // 내용은 src/data/sideProjects.ts에서 채우고, 비어 있는 칸은 화면에서 숨긴다.
 
+const HEADING = 'text-[20px] md:text-[22px] font-semibold leading-tight';
+
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] gap-6 lg:gap-16 pt-14 md:pt-20">
-    <h2 className="text-[20px] md:text-[22px] font-semibold leading-tight">{title}</h2>
+    <h2 className={HEADING}>{title}</h2>
     <div className="min-w-0">{children}</div>
   </section>
 );
@@ -132,12 +135,23 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
             </Section>
           )}
 
+          {/* 메인 프로젝트 상세처럼 이미지를 틈 없이 이어 붙인다. 크기를 미리 알려 줘서 불러오는 동안 화면이 밀리지 않는다 */}
           {!!project.images?.length && (
-            <div className="flex flex-col gap-5 md:gap-8 pt-14 md:pt-20">
-              {project.images.map((src, i) => (
-                <img key={src} src={getImageUrl(src)} alt={`${project.title} ${i + 1}`} loading="lazy" className="block w-full h-auto rounded-2xl" />
-              ))}
-            </div>
+            <section className="pt-14 md:pt-20">
+              {!project.process?.length && <h2 className={`${HEADING} mb-6 md:mb-8`}>Process</h2>}
+              <div className="rounded-2xl overflow-hidden">
+                {project.images.map(({ src, mobile, alt }) => {
+                  const [width, height] = IMAGE_SIZES[src] ?? [];
+                  const [mobileWidth, mobileHeight] = (mobile && IMAGE_SIZES[mobile]) || [];
+                  return (
+                    <picture key={src}>
+                      {mobile && <source media="(max-width: 767px)" srcSet={getImageUrl(mobile)} width={mobileWidth} height={mobileHeight} />}
+                      <img src={getImageUrl(src)} alt={alt} width={width} height={height} loading="lazy" decoding="async" className="block w-full h-auto" />
+                    </picture>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {!!project.files?.length && (

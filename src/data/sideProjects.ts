@@ -12,6 +12,12 @@ export interface SideProcessStep {
   video?: string;
 }
 
+export interface SideImage {
+  src: string; // PC용 (가로형)
+  mobile?: string; // 휴대폰용 (세로형, 화면 폭 767px 이하). 없으면 src를 그대로 쓴다.
+  alt: string; // 이미지 내용을 한 줄로 (화면을 읽어 주는 기능과 검색에 쓰인다)
+}
+
 export interface SideFile {
   name: string; // 원본 파일 이름에서 확장자만 뺀 것 (확장자는 type에)
   type: string; // 이름 아래에 작게 표시 (예: 'PDF', 'Figma')
@@ -34,7 +40,7 @@ export interface SideProject {
   period?: string;
   tools?: string;
   process?: SideProcessStep[];
-  images?: string[]; // 제작 과정 아래에 크게 이어서 보여줄 이미지들
+  images?: SideImage[]; // Process에 가로를 꽉 채워 위에서 아래로 이어 붙이는 이미지들. 추가한 뒤 node scripts/gen-image-sizes.mjs 실행
   files?: SideFile[];
 }
 
@@ -52,6 +58,18 @@ export const SIDE_PROJECTS: SideProject[] = [
     video: 'side/toss-card-4k.mp4',
     overview:
       '“토스 카드, 나다움을 고르다”를 주제로 만든 25초 모션그래픽입니다. 누구나 자신에게 맞는 카드를 스스로 고른다는 생각에서 출발해, 카드마다 디자인에 담긴 배려를 장면별로 보여 줍니다.\n\n토스의 공식 광고가 아닌 개인 연습 작업입니다.',
+    images: [
+      { src: 'side/process/toss-card-process-01.webp', mobile: 'side/process-mobile/toss-card-process-m-01.webp', alt: '토스 카드, 나다움을 고르다 — AI와 협업해 만든 3D 모션그래픽, 그 과정과 방법' },
+      { src: 'side/process/toss-card-process-02.webp', mobile: 'side/process-mobile/toss-card-process-m-02.webp', alt: '사람과 AI의 역할 분담' },
+      { src: 'side/process/toss-card-process-03.webp', mobile: 'side/process-mobile/toss-card-process-m-03.webp', alt: '지시서의 기본 구조' },
+      { src: 'side/process/toss-card-process-04.webp', mobile: 'side/process-mobile/toss-card-process-m-04.webp', alt: '제작 전, 공식 자료 조사' },
+      { src: 'side/process/toss-card-process-05.webp', mobile: 'side/process-mobile/toss-card-process-m-05.webp', alt: '느낌을 수치로 바꾸기' },
+      { src: 'side/process/toss-card-process-06.webp', mobile: 'side/process-mobile/toss-card-process-m-06.webp', alt: '금지 기준 정하기' },
+      { src: 'side/process/toss-card-process-07.webp', mobile: 'side/process-mobile/toss-card-process-m-07.webp', alt: '단계별 품질 확인' },
+      { src: 'side/process/toss-card-process-08.webp', mobile: 'side/process-mobile/toss-card-process-m-08.webp', alt: '강점에 맞춘 도구 선택' },
+      { src: 'side/process/toss-card-process-09.webp', mobile: 'side/process-mobile/toss-card-process-m-09.webp', alt: 'AI가 놓친 부분 바로잡기' },
+      { src: 'side/process/toss-card-process-10.webp', mobile: 'side/process-mobile/toss-card-process-m-10.webp', alt: '다음 작업을 위한 기준 정리' },
+    ],
     files: [{ name: '작업지시서_토스카드', type: 'MD', size: '29.1KB', path: 'side/files/toss-card-brief.enc' }],
   },
 ];
