@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
 import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, sideTitleClass, type SideCategory, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
+import SideProjectDetail from './SideProjectDetail';
 
 // 홈 Portfolio 섹션의 메인 4개 아래에 붙는 "책장" 배치.
 // 작업이 책등처럼 한 줄에 꽂혀 있고, 마우스를 올린(휴대폰에서는 누른) 작업만 컬러로 펼쳐진다.
@@ -57,7 +58,7 @@ const layoutShelf = (items: SideProject[], emptyCount: number, activeId: string,
   return { total, hasInfo, open, closed };
 };
 
-// 상세 페이지에서 돌아왔을 때 보던 분류와 작업이 그대로 펼쳐져 있도록 기억해 둔다.
+// 다른 페이지(메인 프로젝트)에 다녀왔을 때 보던 분류와 작업이 그대로 펼쳐져 있도록 기억해 둔다.
 const remembered: { filter: Filter; id: string } = { filter: 'All', id: SIDE_PROJECTS[0]?.id ?? '' };
 
 const SpineMedia = ({ project, playing }: { project: SideProject; playing: boolean }) => {
@@ -76,19 +77,18 @@ const SpineMedia = ({ project, playing }: { project: SideProject; playing: boole
   );
 };
 
-// onLeave: 상세 페이지로 떠나기 직전에 부른다(홈 스크롤 위치 저장용).
-const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
+const SideProjects = React.memo(() => {
   const [filter, setFilter] = useState<Filter>(remembered.filter);
   const [activeId, setActiveId] = useState(remembered.id);
   const [engaged, setEngaged] = useState(false); // 마우스·키보드·터치로 책장을 보고 있는 중인지 (영상 미리보기용)
   const [size, setSize] = useState({ W: 0, H: 0 });
   const [animated, setAnimated] = useState(false); // 처음 그릴 때와 창 크기를 바꿀 때는 애니메이션 없이 바로 맞춘다
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [openId, setOpenId] = useState<string | null>(null); // 상세 팝업으로 보고 있는 작업
   const frameRef = useRef<HTMLDivElement>(null);
   const shelfRef = useRef<HTMLDivElement>(null);
   const lockUntil = useRef(0);
   const pointerType = useRef('mouse');
-  const location = useLocation();
+  const closing = useRef(false);
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -105,14 +105,31 @@ const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
     return () => observer.disconnect();
   }, []);
 
-  // 상세 페이지의 "돌아가기"로 들어온 경우 이 영역으로 바로 이동한다.
-  useLayoutEffect(() => {
-    if ((location.state as { to?: string } | null)?.to === 'side-projects') {
-      rootRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      // 한 번 쓴 표시는 지운다 — 남겨 두면 새로고침할 때마다 이 위치로 끌려온다.
-      window.history.replaceState({ ...window.history.state, usr: null }, '');
-    }
+  // 팝업은 주소를 바꾸지 않는다. 대신 방문 기록에 같은 주소로 한 칸을 쌓아 두어,
+  // 뒤로 가기(휴대폰의 뒤로 가기 포함)를 누르면 사이트를 벗어나지 않고 팝업만 닫힌다.
+  useEffect(() => {
+    const sync = (e: PopStateEvent) => {
+      closing.current = false;
+      setOpenId(e.state?.side ?? null);
+    };
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
+  const openDetail = (id: string) => {
+    window.history.pushState({ ...window.history.state, side: id }, '');
+    setOpenId(id);
+  };
+  const switchDetail = (id: string) => {
+    window.history.replaceState({ ...window.history.state, side: id }, '');
+    setFilter((f) => (matches(SIDE_PROJECTS.find((p) => p.id === id)!, f) ? f : 'All'));
+    setActiveId(id); // 닫았을 때 마지막으로 본 작업이 펼쳐져 있게 한다
+    setOpenId(id);
+  };
+  const closeDetail = () => {
+    if (closing.current || !window.history.state?.side) return; // 연달아 눌러도 한 칸만 되돌아간다
+    closing.current = true;
+    window.history.back();
+  };
 
   useEffect(() => {
     remembered.filter = filter;
@@ -156,12 +173,10 @@ const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
     }, 680);
   };
 
-  const leave = (e: React.MouseEvent) => {
-    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onLeave(); // 새 탭으로 여는 클릭은 제외
-  };
+  const detail = SIDE_PROJECTS.find((p) => p.id === openId);
 
   return (
-    <div ref={rootRef} id="side-projects" className="mt-24 md:mt-36 pt-14 border-t border-white/10 scroll-mt-[69px]">
+    <div id="side-projects" className="mt-24 md:mt-36 pt-14 border-t border-white/10">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-8">
         <h2
           className="font-ivypresto text-[40px] md:text-5xl leading-none md:leading-none font-light italic whitespace-nowrap"
@@ -206,14 +221,14 @@ const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
             const isOff = !matches(project, filter);
             const isLast = emptyCount === 0 && project === visible[visible.length - 1];
             return (
-              <Link
+              <button
                 key={project.id}
-                to={`/side/${project.id}`}
-                draggable={false}
+                type="button"
+                aria-haspopup="dialog"
                 aria-label={`${project.title}, ${project.category}`}
                 aria-hidden={isOff || undefined}
                 tabIndex={isOff ? -1 : 0}
-                className={`side-spine ${isActive ? 'is-active' : ''} ${isOff ? 'is-off' : ''}`}
+                className={`side-spine cursor-pointer ${isActive ? 'is-active' : ''} ${isOff ? 'is-off' : ''}`}
                 style={{
                   width: isOff ? 0 : isActive ? shelf.open : shelf.closed,
                   marginRight: isOff || isLast ? 0 : GAP,
@@ -231,24 +246,23 @@ const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
                 }}
                 onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) open(project.id); }}
                 onClick={(e) => {
-                  // 터치: 첫 번째 누름은 펼치기, 펼쳐진 것을 다시 누르면 상세 페이지로 이동
+                  // 터치: 첫 번째 누름은 펼치기, 펼쳐진 것을 다시 누르면 상세 팝업
                   if (pointerType.current !== 'mouse' && !isActive) {
-                    e.preventDefault();
                     open(project.id);
                     revealAfterOpen(e.currentTarget);
                     return;
                   }
-                  remembered.id = project.id;
-                  leave(e);
+                  open(project.id);
+                  openDetail(project.id);
                 }}
               >
-                <SpineMedia project={project} playing={isActive && engaged} />
+                <SpineMedia project={project} playing={isActive && engaged && !openId} />
                 <span className="side-spine-number">{String(i + 1).padStart(2, '0')}</span>
-              </Link>
+              </button>
             );
           })}
           {W > 0 && Array.from({ length: EMPTY_CARDS }, (_, i) => (
-            // 아직 내용이 없는 자리 — 링크가 아니라서 눌러도 아무 일도 일어나지 않는다
+            // 아직 내용이 없는 자리 — 버튼이 아니라서 눌러도 아무 일도 일어나지 않는다
             <div
               key={`empty-${i}`}
               aria-hidden="true"
@@ -264,25 +278,29 @@ const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
           // 책장이 짧을 때 남는 오른쪽 자리에 들어가는 제목·소개.
           // 분류를 바꿔 새로 나타날 때는 책장이 다 줄어든 뒤에 보이도록 늦게 켠다(is-late).
           <div className={`absolute bottom-0 right-0 ${animated ? 'side-fade is-late' : ''}`} style={{ left: shelf.total + INFO_GAP }}>
-            <Link key={active.id} to={`/side/${active.id}`} onClick={leave} className="side-title side-fade block w-fit">
+            <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade w-fit cursor-pointer">
               <span className="block text-sm text-white/60">{active.category}</span>
-              <h3 className={`mt-3 text-[32px] lg:text-[44px] leading-[1.15] lg:leading-[1.15] break-keep ${sideTitleClass(active.title)}`}>{active.title}</h3>
+              <h3 className={`mt-3 text-[32px] lg:text-[44px] leading-[1.15] lg:leading-[1.15] break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
               {active.overview && (
                 <p className="mt-4 max-w-[30em] text-[15px] leading-[1.8] text-white/70 break-keep line-clamp-4">{active.overview}</p>
               )}
-            </Link>
+            </div>
           </div>
         )}
       </div>
 
       {needsCaption && (
         <div className={`mt-5 min-h-[58px] md:min-h-10 ${shelf.hasInfo ? 'invisible' : ''}`}>
-          <Link key={active.id} to={`/side/${active.id}`} onClick={leave} className="side-title side-fade flex flex-wrap items-baseline gap-x-5 gap-y-1 w-fit">
-            <h3 className={`w-full md:w-auto text-[26px] md:text-3xl leading-tight md:leading-tight break-keep ${sideTitleClass(active.title)}`}>{active.title}</h3>
+          <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade cursor-pointer flex flex-wrap items-baseline gap-x-5 gap-y-1 w-fit">
+            <h3 className={`w-full md:w-auto text-[26px] md:text-3xl leading-tight md:leading-tight break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
             <span className="text-sm text-white/60">{active.category}</span>
-          </Link>
+          </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {detail && <SideProjectDetail key="detail" project={detail} onClose={closeDetail} onSelect={switchDetail} />}
+      </AnimatePresence>
     </div>
   );
 });

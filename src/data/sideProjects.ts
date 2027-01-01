@@ -1,6 +1,6 @@
 // 홈 Portfolio 섹션 아래 "Side Projects" 목록. 책장(SideProjects.tsx)과
-// 작업별 상세 페이지(/side/:id, SideProjectDetail.tsx)가 모두 이 파일만 보고 그려진다.
-// 항목을 추가하면 책장·분류 탭·개수·상세 페이지가 자동으로 생긴다.
+// 작업별 상세 팝업(SideProjectDetail.tsx)가 모두 이 파일만 보고 그려진다.
+// 항목을 추가하면 책장·분류 탭·개수·상세 팝업이 자동으로 생긴다.
 // 새 분류는 SIDE_CATEGORIES에 이름을 추가하면 되고, 작업이 0개인 분류는 탭에 나오지 않는다.
 export const SIDE_CATEGORIES = ['Motion Graphics', 'Content Design', 'Branding', 'Graphic'] as const;
 export type SideCategory = (typeof SIDE_CATEGORIES)[number];

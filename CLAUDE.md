@@ -31,7 +31,7 @@
 | 추모 프로젝트 (`/project/1`) | `추모` |
 | 29CM 프로젝트 (`/project/2`) | `29CM` |
 | CGV 프로젝트 (`/project/3`) | `CGV` |
-| 사이드 프로젝트 (`/side/:id`) | 작업 제목 그대로 (`data/sideProjects.ts`의 `title`) |
+| 사이드 프로젝트 상세 팝업 (주소는 `/` 그대로) | 팝업이 열려 있는 동안 작업 제목 (`SideProjectDetail.tsx`에서 처리) |
 
 - 구현 위치: `src/App.tsx`의 `AppRoutes` 안 `useEffect`(`PROJECT_TAB_TITLES` 표). 기본값은 `index.html`의 `<title>Design Portfolio</title>`.
 - `/project/:id`의 숫자는 `src/data/projects.tsx`의 `id`와 같다. **새 프로젝트를 추가하거나 라우트를 바꾸면 이 표와 `PROJECT_TAB_TITLES`를 함께 갱신한다.**
@@ -57,10 +57,10 @@ src/
     TermTooltip.tsx         — 호버 설명 툴팁 (프로젝트 데이터 안에서 재사용)
     UnicornBackground.tsx   — 다른 프로젝트 상세 페이지용 WebGL 배경
     SideProjects.tsx        — 홈의 사이드 프로젝트 책장 (모양은 index.css의 .side-shelf/.side-spine)
-    SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 페이지 (/side/:id)
+    SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 팝업 (홈 위에 뜸, 라우트 없음)
   data/
     projects.tsx            — PROJECTS 배열, Project 타입, TOC_KO(목차 한글 라벨)
-    sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 페이지 내용)
+    sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 팝업 내용)
   ryze/                     — RYZE 케이스 스터디 전용 (아래 "RYZE 케이스 스터디" 참고)
     shared.tsx
     RyzeHero.tsx
@@ -84,15 +84,17 @@ src/
 **배치 — "책장"으로 확정** (필름·문장 안도 비교했고 책장을 선택함)
 - 세로로 길어지지 않아야 하고, 평범한 카드 그리드로 되돌리지 않는다.
 - 작업을 추가하거나 빼면 책장이 자동으로 늘고 줄어야 한다. 폭 계산은 `SideProjects.tsx`의 `layoutShelf`가 맡는다.
-- "프로젝트 보기" 버튼은 넣지 않는다. 이미지나 제목을 누르면 상세 페이지로 간다.
+- "프로젝트 보기" 버튼은 넣지 않는다. 이미지나 제목을 누르면 상세 팝업이 열린다.
 - 호버 액션이 있어야 한다. 메인 카드와 같은 방식(이미지 1.05배 확대 + 밝아짐)이고, 이미지와 제목 중 어디에 올려도 함께 반응한다. 제목 옆 화살표는 넣지 않는다.
 - 분류를 바꿀 때 하얗게 번쩍이는 효과(흰 배경·흰 선)를 쓰지 않는다. 모든 칸의 폭은 같은 시간·같은 곡선으로 변해야 한다.
 
-**상세 내용 — 팝업이 아니라 별도 페이지** (`/side/:id`)
+**상세 내용 — 팝업** (처음엔 별도 페이지였으나 사용자가 팝업으로 바꿈)
+- 다른 주소로 이동하지 않고 홈 위에 뜬다. 제목 → 대표 이미지·영상 → Overview → Process → 이미지 → Files → Next 구성을 유지한다.
+- 닫기 버튼, 바깥 누르기, Esc, 뒤로 가기로 닫히고 보던 스크롤 위치가 그대로여야 한다.
 - 영상, 첨부 파일, 제작 과정 글을 담는다. 모든 작업이 `SideProjectDetail.tsx` 공통 틀을 함께 쓰고, 비어 있는 칸은 숨긴다.
 
 **빈 카드**
-- 내용이 없는 "Coming Soon" 카드는 눌러도 상세 페이지가 뜨지 않는다. 개수는 `EMPTY_CARDS`로 정한다.
+- 내용이 없는 "Coming Soon" 카드는 눌러도 상세 팝업이 뜨지 않는다. 개수는 `EMPTY_CARDS`로 정한다.
 
 **작업 추가 방법**
 1. 이미지·영상·파일을 `public/side/`에 넣는다.

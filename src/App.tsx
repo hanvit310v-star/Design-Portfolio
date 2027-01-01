@@ -11,7 +11,6 @@ import { ArrowRight, ArrowUp, Search } from 'lucide-react';
 import UnicornBackground from './components/UnicornBackground';
 import AiArchiveSection from './components/AiArchiveSection';
 import SideProjects from './components/SideProjects';
-import SideProjectDetail from './components/SideProjectDetail';
 import {
   getImageUrl,
   getRyzeHeroPlayed,
@@ -29,7 +28,6 @@ import { RyzeHero } from './ryze/RyzeHero';
 import { RyzeProjectsSection } from './ryze/RyzeProjectsSection';
 import { RyzeProjectDetail } from './ryze/RyzeOverview';
 import { PROJECTS, TOC_KO } from './data/projects';
-import { SIDE_PROJECTS } from './data/sideProjects';
 import { IMAGE_SIZES } from './data/imageSizes';
 
 // --- Components ---
@@ -974,7 +972,7 @@ function Home() {
             </div>
 
             {/* 사이드 프로젝트 — 내용은 data/sideProjects.ts에서 수정 */}
-            <SideProjects onLeave={rememberHomeScroll} />
+            <SideProjects />
           </div>
         </section>
 
@@ -1062,11 +1060,10 @@ function AppRoutes() {
     const p = location.pathname;
     const PROJECT_TAB_TITLES: Record<string, string> = { '1': '추모', '2': '29CM', '3': 'CGV', '4': 'RYZE' };
     const projectId = p.match(/^\/project\/([^/]+)/)?.[1];
-    const sideId = p.match(/^\/side\/([^/]+)/)?.[1]; // 사이드 프로젝트는 작업 제목을 그대로 쓴다
     document.title =
       p === '/project-new' || p.startsWith('/projects/')
         ? 'RYZE'
-        : (projectId && PROJECT_TAB_TITLES[projectId]) || SIDE_PROJECTS.find((s) => s.id === sideId)?.title || 'Design Portfolio';
+        : (projectId && PROJECT_TAB_TITLES[projectId]) || 'Design Portfolio';
   }, [location.pathname]);
   // "/project-new"(메인 홈)는 RyzeProjectsSection 헤더 안에 이미 자체 BGM 토글이 있고,
   // "/projects/2/:chapter"(Planning)는 화면마다 배경 밝기가 달라 RyzeWorkChapterDetail
@@ -1084,7 +1081,6 @@ function AppRoutes() {
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<Home />} />
           <Route path="/project/:id" element={<ProjectDetail />} />
-          <Route path="/side/:id" element={<SideProjectDetail />} />
           <Route path="/project-new" element={<NewProjectPlaceholder />} />
           <Route path="/projects/:n" element={<RyzeProjectDetail />} />
           <Route path="/projects/2/:chapter" element={<RyzeWorkChapterRoute />} />
