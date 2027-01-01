@@ -24,6 +24,7 @@ export interface SideProject {
   id: string; // 작업을 구분하는 이름. 서로 겹치지 않게 영문·숫자·하이픈으로 쓴다.
   title: string; // 영어 제목은 Ivy Presto 이탤릭, 한글이 섞이면 Pretendard로 보인다.
   category: SideCategory; // 대표 분류 하나만
+  date: string; // 게시일 'YYYY-MM-DD'. 화면에 표시하고 날짜순 정렬에도 쓴다.
   thumbnail: string; // 책장 이미지. 상세 팝업의 대표 이미지(영상이 있으면 재생 전 화면)로도 쓴다.
   ratio?: number; // 책장에서 펼쳐졌을 때의 가로/세로 비율 = 이미지 가로÷세로 (세로형 0.8, 16:9 영상은 16 / 9). 기본 0.8
   focus?: string; // 책장에서 이미지가 잘릴 때 남길 위치 (CSS object-position, 예: '90% 50%'). 기본은 가운데
@@ -37,12 +38,13 @@ export interface SideProject {
   files?: SideFile[];
 }
 
-// 책장은 작업 개수에 맞춰 자동으로 늘고 줄며, 분류 탭은 분류가 2개 이상이 되면 나타난다.
+// 책장은 작업 개수에 맞춰 자동으로 늘고 줄며, 순서는 여기 적은 차례가 아니라 게시일(date)로 정해진다.
 export const SIDE_PROJECTS: SideProject[] = [
   {
     id: 'toss-card',
     title: 'Toss Card',
     category: 'Motion Graphics',
+    date: '2027-01-01',
     thumbnail: 'side/toss-card-thumb.jpg',
     ratio: 16 / 9,
     focus: '92% 50%', // 좁은 화면에서 잘릴 때 카드와 지갑이 보이도록
@@ -57,6 +59,9 @@ export const SIDE_PROJECTS: SideProject[] = [
 // 책장 끝에 붙는 "준비 중" 빈 카드 수. 눌러도 펼쳐지거나 이동하지 않고, 분류 탭의 개수에도 들어가지 않는다.
 // 실제 작업을 추가할 때마다 이 숫자를 줄이고, 필요 없어지면 0으로 둔다.
 export const EMPTY_CARDS = 5;
+
+// 게시일 표시: '2027-01-01' → '2027.01.01'
+export const formatSideDate = (date: string) => date.replace(/-/g, '.');
 
 // 한글이 섞인 제목은 Ivy Presto에 글자가 없어 어색한 대체 글꼴로 보이므로 Pretendard로 바꿔 쓴다.
 export const sideTitleClass = (title: string) =>

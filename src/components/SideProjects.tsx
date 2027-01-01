@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, sideTitleClass, type SideCategory, type SideProject } from '../data/sideProjects';
+import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, formatSideDate, sideTitleClass, type SideCategory, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 import SideProjectDetail from './SideProjectDetail';
 
@@ -11,6 +12,7 @@ import SideProjectDetail from './SideProjectDetail';
 //   많을 때  : 책장이 가로를 꽉 채우고 책등이 점점 얇아진다(최소 폭부터는 옆으로 스크롤)
 
 type Filter = 'All' | SideCategory;
+type Sort = 'newest' | 'oldest';
 
 const TABS: { name: Filter; count: number }[] = [
   { name: 'All' as Filter, count: SIDE_PROJECTS.length },
@@ -19,7 +21,12 @@ const TABS: { name: Filter; count: number }[] = [
     count: SIDE_PROJECTS.filter((p) => p.category === name).length,
   })),
 ].filter((tab) => tab.count > 0);
-const SHOW_TABS = TABS.length > 2; // 분류가 하나뿐이면 나눌 것이 없으므로 탭을 숨긴다
+
+// 게시일순 목록. 날짜가 같으면 sideProjects.ts에 적은 차례를 따른다.
+const SORTED: Record<Sort, SideProject[]> = {
+  newest: [...SIDE_PROJECTS].sort((a, b) => b.date.localeCompare(a.date)),
+  oldest: [...SIDE_PROJECTS].sort((a, b) => a.date.localeCompare(b.date)),
+};
 
 const matches = (p: SideProject, filter: Filter) => filter === 'All' || p.category === filter;
 
@@ -60,8 +67,8 @@ const layoutShelf = (items: SideProject[], emptyCount: number, activeId: string,
   return { total, hasInfo, open, closed };
 };
 
-// 다른 페이지(메인 프로젝트)에 다녀왔을 때 보던 분류와 작업이 그대로 펼쳐져 있도록 기억해 둔다.
-const remembered: { filter: Filter; id: string } = { filter: 'All', id: SIDE_PROJECTS[0]?.id ?? '' };
+// 다른 페이지(메인 프로젝트)에 다녀왔을 때 보던 분류·정렬과 작업이 그대로 펼쳐져 있도록 기억해 둔다.
+const remembered: { filter: Filter; sort: Sort; id: string } = { filter: 'All', sort: 'newest', id: SORTED.newest[0]?.id ?? '' };
 
 const SpineMedia = ({ project, playing }: { project: SideProject; playing: boolean }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -86,6 +93,7 @@ const SpineMedia = ({ project, playing }: { project: SideProject; playing: boole
 
 const SideProjects = React.memo(() => {
   const [filter, setFilter] = useState<Filter>(remembered.filter);
+  const [sort, setSort] = useState<Sort>(remembered.sort);
   const [activeId, setActiveId] = useState(remembered.id);
   const [engaged, setEngaged] = useState(false); // 마우스·키보드·터치로 책장을 보고 있는 중인지 (영상 미리보기용)
   const [size, setSize] = useState({ W: 0, H: 0 });
@@ -96,6 +104,7 @@ const SideProjects = React.memo(() => {
   const lockUntil = useRef(0);
   const pointerType = useRef('mouse');
   const closing = useRef(false);
+  const beforeSort = useRef<Map<Element, number> | null>(null); // 정렬을 바꾸기 직전 책등들의 위치
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
@@ -140,14 +149,27 @@ const SideProjects = React.memo(() => {
 
   useEffect(() => {
     remembered.filter = filter;
+    remembered.sort = sort;
     remembered.id = activeId;
-  }, [filter, activeId]);
+  }, [filter, sort, activeId]);
+
+  // 정렬을 바꾸면 책등이 순간이동하지 않고 원래 자리에서 새 자리로 미끄러진다. 시간·곡선은 폭 변화(index.css)와 같다.
+  useLayoutEffect(() => {
+    const before = beforeSort.current;
+    beforeSort.current = null;
+    if (!before || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    before.forEach((left, el) => {
+      const dx = left - el.getBoundingClientRect().left;
+      if (dx) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' });
+    });
+  }, [sort]);
 
   const active = SIDE_PROJECTS.find((p) => p.id === activeId);
   if (!active) return null; // 작업이 하나도 없으면 이 영역 자체를 숨긴다
 
   const { W, H } = size;
-  const visible = SIDE_PROJECTS.filter((p) => matches(p, filter));
+  const projects = SORTED[sort];
+  const visible = projects.filter((p) => matches(p, filter));
   const emptyCount = filter === 'All' ? EMPTY_CARDS : 0; // 빈 카드는 분류가 없으므로 All에서만 보인다
   const shelf = layoutShelf(visible, emptyCount, activeId, W, H);
   // 전체 작업 수가 적으면 제목이 항상 오른쪽에 있으므로 아래 제목 줄은 아예 만들지 않는다.
@@ -164,8 +186,21 @@ const SideProjects = React.memo(() => {
     if (next === filter) return;
     setAnimated(true);
     setFilter(next);
-    if (!matches(active, next)) setActiveId(SIDE_PROJECTS.find((p) => matches(p, next))!.id);
+    if (!matches(active, next)) setActiveId(projects.find((p) => matches(p, next))!.id);
     shelfRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+  };
+
+  // 정렬을 바꾸면 새 순서의 맨 앞 작업을 펼친다.
+  const toggleSort = () => {
+    const next: Sort = sort === 'newest' ? 'oldest' : 'newest';
+    const shelfEl = shelfRef.current;
+    if (shelfEl) {
+      beforeSort.current = new Map([...shelfEl.children].map((el) => [el, el.getBoundingClientRect().left]));
+      shelfEl.scrollLeft = 0;
+    }
+    setAnimated(true);
+    setSort(next);
+    setActiveId(SORTED[next].find((p) => matches(p, filter))!.id);
   };
 
   // 휴대폰: 누른 작업이 화면 밖으로 걸쳐 펼쳐지면 다 보이도록 책장을 옆으로 민다(펼침이 끝난 뒤).
@@ -180,7 +215,8 @@ const SideProjects = React.memo(() => {
     }, 680);
   };
 
-  const detail = SIDE_PROJECTS.find((p) => p.id === openId);
+  const detail = projects.find((p) => p.id === openId);
+  const nextDetail = detail && projects.length > 1 ? projects[(projects.indexOf(detail) + 1) % projects.length] : undefined;
 
   return (
     <div id="side-projects" className="mt-24 md:mt-36 pt-14 border-t border-white/10">
@@ -191,11 +227,12 @@ const SideProjects = React.memo(() => {
         >
           Side Projects
         </h2>
-        {SHOW_TABS && (
+        {/* 목차: 왼쪽은 분류, 오른쪽은 날짜순 정렬. 작업이 적어도 항상 보인다 */}
+        <div className="flex items-center justify-between gap-5 md:gap-8">
           <div
             role="group"
             aria-label="사이드 프로젝트 분류"
-            className="ryze-no-scrollbar flex gap-6 md:gap-8 overflow-x-auto -mr-4 pr-4 md:mr-0 md:pr-0"
+            className="ryze-no-scrollbar min-w-0 flex gap-6 md:gap-8 overflow-x-auto"
           >
             {TABS.map(({ name, count }) => {
               const on = filter === name;
@@ -213,7 +250,16 @@ const SideProjects = React.memo(() => {
               );
             })}
           </div>
-        )}
+          <button
+            type="button"
+            onClick={toggleSort}
+            aria-label={`날짜순 정렬, 지금은 ${sort === 'newest' ? '최신순' : '오래된순'}`}
+            className="flex-none flex items-center gap-1.5 py-3 pl-5 md:pl-8 text-sm whitespace-nowrap cursor-pointer text-white/55 hover:text-white transition-colors duration-300 relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-3.5 before:w-px before:bg-white/20 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white"
+          >
+            {sort === 'newest' ? '최신순' : '오래된순'}
+            <ArrowDown size={14} strokeWidth={1.5} aria-hidden="true" className={`transition-transform duration-500 ${sort === 'newest' ? '' : 'rotate-180'}`} />
+          </button>
+        </div>
       </div>
 
       {/* 모양·움직임은 index.css의 .side-shelf / .side-spine, 폭은 위 layoutShelf가 정한다 */}
@@ -223,7 +269,7 @@ const SideProjects = React.memo(() => {
           className={`side-shelf ryze-no-scrollbar ${animated ? 'is-animated' : ''}`}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setEngaged(false); }}
         >
-          {W > 0 && SIDE_PROJECTS.map((project, i) => {
+          {W > 0 && projects.map((project, i) => {
             const isActive = project.id === activeId;
             const isOff = !matches(project, filter);
             const isLast = emptyCount === 0 && project === visible[visible.length - 1];
@@ -232,7 +278,7 @@ const SideProjects = React.memo(() => {
                 key={project.id}
                 type="button"
                 aria-haspopup="dialog"
-                aria-label={`${project.title}, ${project.category}`}
+                aria-label={`${project.title}, ${project.category}, 게시일 ${formatSideDate(project.date)}`}
                 aria-hidden={isOff || undefined}
                 tabIndex={isOff ? -1 : 0}
                 className={`side-spine cursor-pointer ${isActive ? 'is-active' : ''} ${isOff ? 'is-off' : ''}`}
@@ -286,7 +332,7 @@ const SideProjects = React.memo(() => {
           // 분류를 바꿔 새로 나타날 때는 책장이 다 줄어든 뒤에 보이도록 늦게 켠다(is-late).
           <div className={`absolute bottom-0 right-0 ${animated ? 'side-fade is-late' : ''}`} style={{ left: shelf.total + INFO_GAP }}>
             <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade w-fit cursor-pointer">
-              <span className="block text-sm text-white/60">{active.category}</span>
+              <span className="block text-sm text-white/60">{active.category} · <time dateTime={active.date}>{formatSideDate(active.date)}</time></span>
               <h3 className={`mt-3 text-[32px] lg:text-[44px] leading-[1.15] lg:leading-[1.15] break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
               {active.overview && (
                 <p className="mt-4 max-w-[30em] text-[15px] leading-[1.8] text-white/70 break-keep line-clamp-4">{active.overview}</p>
@@ -300,13 +346,13 @@ const SideProjects = React.memo(() => {
         <div className={`mt-5 min-h-[58px] md:min-h-10 ${shelf.hasInfo ? 'invisible' : ''}`}>
           <div key={active.id} onClick={() => openDetail(active.id)} className="side-title side-fade cursor-pointer flex flex-wrap items-baseline gap-x-5 gap-y-1 w-fit">
             <h3 className={`w-full md:w-auto text-[26px] md:text-3xl leading-tight md:leading-tight break-keep ${sideTitleClass(active.title)}`}><button type="button" aria-haspopup="dialog" className="text-left cursor-pointer">{active.title}</button></h3>
-            <span className="text-sm text-white/60">{active.category}</span>
+            <span className="text-sm text-white/60">{active.category} · <time dateTime={active.date}>{formatSideDate(active.date)}</time></span>
           </div>
         </div>
       )}
 
       <AnimatePresence>
-        {detail && <SideProjectDetail key="detail" project={detail} onClose={closeDetail} onSelect={switchDetail} />}
+        {detail && <SideProjectDetail key="detail" project={detail} next={nextDetail} onClose={closeDetail} onSelect={switchDetail} />}
       </AnimatePresence>
     </div>
   );

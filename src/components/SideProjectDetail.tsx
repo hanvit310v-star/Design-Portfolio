@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { SIDE_PROJECTS, sideTitleClass, type SideProject } from '../data/sideProjects';
+import { formatSideDate, sideTitleClass, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 import LockedFile from './LockedFile';
 
@@ -18,11 +18,12 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 
 interface Props {
   project: SideProject;
+  next?: SideProject; // 책장에 보이는 순서로 다음 작업
   onClose: () => void;
   onSelect: (id: string) => void; // 팝업 안의 Next로 다른 작업을 볼 때
 }
 
-const SideProjectDetail: React.FC<Props> = ({ project, onClose, onSelect }) => {
+const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
 
@@ -46,8 +47,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, onClose, onSelect }) => {
     return () => { document.title = prevTitle; };
   }, [project.title]);
 
-  const facts = ([['분류', project.category], ['기간', project.period], ['도구', project.tools]] as const).filter(([, value]) => value);
-  const next = SIDE_PROJECTS.length > 1 ? SIDE_PROJECTS[(SIDE_PROJECTS.indexOf(project) + 1) % SIDE_PROJECTS.length] : undefined;
+  const facts = ([['분류', project.category], ['게시일', formatSideDate(project.date)], ['기간', project.period], ['도구', project.tools]] as const).filter(([, value]) => value);
 
   return (
     <dialog

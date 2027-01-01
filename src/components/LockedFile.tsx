@@ -38,16 +38,16 @@ const save = (name: string, blob: Blob) => {
 };
 
 const CARD = 'max-w-[560px] rounded-xl border border-white/12 bg-white/[0.04] overflow-hidden';
-const ROW = 'w-full flex items-center gap-4 p-3 pr-5 text-left';
+const ROW = 'w-full flex items-center gap-3.5 pl-3 pr-5 py-2.5 text-left';
 
 const FileInfo = ({ file, note }: { file: SideFile; note?: string }) => (
   <>
-    <span className="flex-none w-12 h-12 rounded-lg bg-white/[0.08] flex items-center justify-center text-white/85">
-      <FileText size={22} strokeWidth={1.5} aria-hidden="true" />
+    <span className="flex-none w-10 h-10 rounded-lg bg-white/[0.08] flex items-center justify-center text-white/85">
+      <FileText size={20} strokeWidth={1.5} aria-hidden="true" />
     </span>
     <span className="min-w-0 flex-1">
       <span className="block text-[15px] font-medium leading-snug break-keep">{file.label}</span>
-      <span className="block mt-1 text-[13px] leading-snug text-white/60">{[file.type, file.size, note].filter(Boolean).join(' · ')}</span>
+      <span className="block mt-0.5 text-[13px] leading-snug text-white/60">{[file.type, file.size, note].filter(Boolean).join(' · ')}</span>
     </span>
   </>
 );
@@ -97,7 +97,7 @@ const LockedFile = ({ file }: { file: SideFile }) => {
         <Download size={18} strokeWidth={1.5} aria-hidden="true" className="flex-none text-white/55 group-hover:text-white transition-colors duration-300" />
       </button>
       {open && (
-        <form id={id} onSubmit={submit} className="p-3 pt-1">
+        <form id={id} onSubmit={submit} className="px-3 pt-1 pb-3">
           <div className="flex gap-2">
             <input
               type="password"
@@ -105,23 +105,23 @@ const LockedFile = ({ file }: { file: SideFile }) => {
               maxLength={6}
               autoFocus
               autoComplete="off"
-              aria-label={`${file.label} 비밀번호`}
+              aria-label={`${file.label} 관리자 비밀번호 6자리`}
               aria-describedby={`${id}-message`}
               aria-invalid={status === 'wrong'}
-              placeholder="숫자 6자리"
+              placeholder="관리자 비밀번호 6자리"
               value={password}
               onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '')); if (status !== 'busy') setStatus('idle'); }}
-              className="min-w-0 flex-1 h-11 px-4 rounded-lg bg-white/5 border border-white/20 text-base placeholder:text-white/50 outline-none focus:border-white transition-colors"
+              className="min-w-0 flex-1 h-10 px-4 rounded-lg bg-white/5 border border-white/20 text-base placeholder:text-white/50 outline-none focus:border-white transition-colors"
             />
             <button
               type="submit"
               disabled={password.length !== 6 || status === 'busy'}
-              className="h-11 px-5 rounded-lg bg-white text-[#0a0a0a] text-sm font-semibold whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default transition-opacity"
+              className="h-10 px-5 rounded-lg bg-white text-[#0a0a0a] text-sm font-semibold whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default transition-opacity"
             >
               다운로드
             </button>
           </div>
-          <p id={`${id}-message`} role="status" className={`mt-2.5 mb-1 min-h-5 text-sm ${status === 'wrong' || status === 'failed' ? 'text-[#ff8a80]' : 'text-white/70'}`}>
+          <p id={`${id}-message`} role="status" className={`text-sm ${message ? 'mt-2.5' : ''} ${status === 'wrong' || status === 'failed' ? 'text-[#ff8a80]' : 'text-white/70'}`}>
             {message}
           </p>
         </form>
