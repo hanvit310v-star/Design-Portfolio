@@ -38,7 +38,7 @@ export interface SideProject {
   video?: string; // 상세 팝업에서 소리와 함께 재생하는 본편
   overview?: string;
   period?: string;
-  tools?: string;
+  tools?: string; // 사용한 툴. 상세 팝업에서 게시일 바로 밑 '툴'로 표시
   process?: SideProcessStep[];
   images?: SideImage[]; // Process에 가로를 꽉 채워 위에서 아래로 이어 붙이는 이미지들. 추가한 뒤 node scripts/gen-image-sizes.mjs 실행
   files?: SideFile[];
@@ -51,6 +51,7 @@ export const SIDE_PROJECTS: SideProject[] = [
     title: 'Toss Card',
     category: 'Motion Graphics',
     date: '2027-01-01',
+    tools: 'Claude Code',
     thumbnail: 'side/toss-card-thumb.jpg',
     ratio: 16 / 9,
     focus: '92% 50%', // 좁은 화면에서 잘릴 때 카드와 지갑이 보이도록

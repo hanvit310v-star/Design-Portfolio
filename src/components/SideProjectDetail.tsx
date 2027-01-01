@@ -51,7 +51,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, next, onClose, onSelect }
     return () => { document.title = prevTitle; };
   }, [project.title]);
 
-  const facts = ([['분류', project.category], ['게시일', formatSideDate(project.date)], ['기간', project.period], ['도구', project.tools]] as const).filter(([, value]) => value);
+  const facts = ([['분류', project.category], ['게시일', formatSideDate(project.date)], ['툴', project.tools], ['기간', project.period]] as const).filter(([, value]) => value);
 
   return (
     <dialog

@@ -251,11 +251,14 @@ export const RyzeWorkIntroContext = React.createContext<(go: () => void) => void
 // FLAGSHIP STORE — RUNWAY와 같은 이유로 원본(-13.6 LUFS)을 파일 자체에서 -22.5dB 낮췄다. 저음 비중이 큰 곡이라 LUFS를
 // 똑같이(-39) 맞추면 작게 들려서, 200Hz 이상 음역의 음량이 SHOWROOM과 같아지도록 3dB 높게(약 -36 LUFS) 잡았다.
 // AFTERHOURS — 같은 기준으로 원본(-14.5 LUFS)을 파일 자체에서 -22.5dB 낮췄다(약 -37 LUFS).
+// start — 곡을 처음부터 틀 때의 시작 지점(초). FLAGSHIP STORE는 앞 1.9초가 거의 안 들릴 만큼 작은 도입부라
+// (실측 1.1초까지 약 -60dB, 본 연주 -38dB) 0초부터 틀면 RYZE에 들어와도 음악이 늦게 나오는 것처럼 들린다.
+// 그래서 본 연주의 첫 박(1.9초) 바로 앞에서 시작한다. 곡이 끝나고 반복될 때는 0초부터 그대로 이어진다.
 export const RYZE_BGM_TRACKS = [
-  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.06, resumable: true }, // 1.13 → 1.06(약 -0.5dB, 아주 살짝 낮춤)
-  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (matched).mp3', gain: 1, boost: 1, resumable: false },
-  { label: '#3) RYZE FLAGSHIP STORE', src: 'RYZE/RYZE Flagship Store (matched).mp3', gain: 1, boost: 1, resumable: true },
-  { label: '#4) RYZE AFTERHOURS', src: 'RYZE/RYZE Afterhours (matched).mp3', gain: 1, boost: 1, resumable: false },
+  { label: '#1) RYZE SHOWROOM', src: 'RYZE/RYZE BGM.mp3', gain: 1, boost: 1.06, start: 0, resumable: true }, // 1.13 → 1.06(약 -0.5dB, 아주 살짝 낮춤)
+  { label: '#2) RYZE RUNWAY', src: 'RYZE/RYZE Runway (matched).mp3', gain: 1, boost: 1, start: 0, resumable: false },
+  { label: '#3) RYZE FLAGSHIP STORE', src: 'RYZE/RYZE Flagship Store (matched).mp3', gain: 1, boost: 1, start: 1.88, resumable: true },
+  { label: '#4) RYZE AFTERHOURS', src: 'RYZE/RYZE Afterhours (matched).mp3', gain: 1, boost: 1, start: 0, resumable: false },
 ] as const;
 // resumable — 챕터 화면에 따라 자동으로 곡이 바뀔 때(예: 메인 → Planning → 메인) 이 곡은 처음으로
 // 되감지 않고 멈췄던 지점부터 이어서 재생한다. 사용자가 곡 목록에서 직접 고르는 경우엔 해당 없이 처음부터.
@@ -313,8 +316,15 @@ const getRyzeAudio = (i: number): RyzeAudio => {
     audio.loop = true;
     audio.preload = 'auto';
     ryzeAudios[i] = audio;
+    rewindRyzeAudio(audio, i);
   }
   return audio;
+};
+// 곡을 시작 지점(start)으로 되감는다. 이미 그 자리면 건드리지 않는다 — 같은 위치라도 다시 대입하면
+// 탐색(seek)이 일어나, 미리 받아 둔 곡의 재생이 그만큼 늦어진다.
+const rewindRyzeAudio = (audio: RyzeAudio, i: number) => {
+  const { start } = RYZE_BGM_TRACKS[i];
+  if (Math.abs(audio.currentTime - start) > 0.01) audio.currentTime = start;
 };
 
 // 브라우저가 한가할 때(첫 화면 렌더링/모션에 방해되지 않을 때) 콜백을 실행한다 — 미리 받기 작업들이
@@ -370,7 +380,9 @@ export const prefetchRyzeImages = (srcs: string[], decodeCount = 0) => {
 // 링크로 바로 진입했을 때 자동재생이 허용되던 것이 이 사전 로드 때문에 차단되는 것을 실측으로 확인했다
 // (사전 로드를 빼면 사용자 조작 없이도 재생됨). RYZE에 들어서는 순간 음악이 들리는 것이 우선이므로,
 // 곡은 getRyzeAudio가 처음 필요할 때 만든다.
-
+// 예외는 아래 warmRyzeBgm뿐이다 — 홈의 RYZE 카드에 마우스를 올리거나 누르는 순간에만 메인 곡을 미리 받는다.
+// 이 경로는 곧바로 카드 클릭(사용자 조작)이 이어져 자동재생이 막히지 않고, 링크 직접 진입에는 영향이 없다.
+export const warmRyzeBgm = () => { getRyzeAudio(RYZE_MAIN_TRACK); };
 
 // 현재 선택된 곡(track)과 "사용자 의도상 재생 중인지"(playing) — 곡 전환/정지에 페이드가
 // 걸려 있어 audio.paused만으론 UI 상태를 정확히 못 정하므로, 이 값이 UI의 단일 출처다.
@@ -413,10 +425,10 @@ export const fadeRyzeAudio = (audio: RyzeAudio, target: number, ms: number, onDo
     }
   }, 30);
 };
-const stopRyzeAudio = (audio: RyzeAudio) => {
+const stopRyzeAudio = (audio: RyzeAudio, i: number) => {
   if (audio._fadeTimer) { window.clearInterval(audio._fadeTimer); audio._fadeTimer = undefined; }
   audio.pause();
-  audio.currentTime = 0;
+  rewindRyzeAudio(audio, i);
 };
 // 브라우저의 자동재생 차단 대응 — 링크로 바로 들어오는 등 사용자 조작 없이 RYZE에 진입하면 play()가 거부된다.
 // 그 경우 화면 어디든 처음 클릭/키 입력/터치하는 순간 음악을 시작한다(그 입력이 사용자 조작으로 인정돼
@@ -435,7 +447,7 @@ const armRyzeAutoplayUnlock = () => {
     disarmRyzeAutoplayUnlock();
     if (!ryzeInArea || ryzeBgmState.playing || document.hidden) return;
     setRyzeBgmState({ playing: true });
-    playRyzeTrackWithFade(ryzeBgmState.track);
+    playRyzeTrackWithFade(ryzeBgmState.track, 0); // 진입 재생과 같으므로 페이드 없이 바로 들리게 한다
   };
   events.forEach((ev) => window.addEventListener(ev, onGesture, true));
   ryzeUnlockCleanup = () => events.forEach((ev) => window.removeEventListener(ev, onGesture, true));
@@ -446,7 +458,7 @@ const armRyzeAutoplayUnlock = () => {
 // 갑자기 최대 음량으로 튀어나왔다. 브라우저가 자동재생을 막으면 play()가 거부되므로 그 경우엔 playing을
 // 다시 false로 되돌려 UI가 거짓 재생 상태가 되지 않게 하고, 다음 사용자 입력에서 재시도하도록 건다.
 let ryzePlayToken = 0;
-const playRyzeTrackWithFade = (i: number) => {
+const playRyzeTrackWithFade = (i: number, fadeMs = RYZE_BGM_FADE_MS) => {
   const audio = getRyzeAudio(i);
   const token = ++ryzePlayToken;
   if (audio.paused) audio.volume = 0;
@@ -457,7 +469,7 @@ const playRyzeTrackWithFade = (i: number) => {
     if (token !== ryzePlayToken) return;
     setRyzeBgmState({ waiting: false });
     // 대기 중에 사용자가 끄거나 곡을 바꿨다면 이 곡을 살리지 않는다.
-    if (ryzeBgmState.playing && ryzeBgmState.track === i) fadeRyzeAudio(audio, RYZE_BGM_TRACKS[i].gain, RYZE_BGM_FADE_MS);
+    if (ryzeBgmState.playing && ryzeBgmState.track === i) fadeRyzeAudio(audio, RYZE_BGM_TRACKS[i].gain, fadeMs);
   }).catch((err: unknown) => {
     if (audio._fadeTimer) { window.clearInterval(audio._fadeTimer); audio._fadeTimer = undefined; }
     if (token !== ryzePlayToken) return;
@@ -503,7 +515,7 @@ export const selectRyzeBgmTrack = (i: number, opts?: { resume?: boolean }) => {
   const prev = ryzeAudios[prevIdx];
   const prevAudible = !!prev && (!prev.paused || !!prev._fadeTimer);
   if (prev && prevAudible) {
-    fadeRyzeAudio(prev, 0, RYZE_BGM_FADE_MS, () => { prev.pause(); if (!keepPos(prevIdx)) prev.currentTime = 0; });
+    fadeRyzeAudio(prev, 0, RYZE_BGM_FADE_MS, () => { prev.pause(); if (!keepPos(prevIdx)) rewindRyzeAudio(prev, prevIdx); });
   }
   setRyzeBgmState({ track: i, playing: true });
   // 이전 곡이 소리 나고 있었다면 그 페이드아웃 + 짧은 간격이 끝난 뒤에 새 곡을 시작한다.
@@ -512,7 +524,7 @@ export const selectRyzeBgmTrack = (i: number, opts?: { resume?: boolean }) => {
       ryzeSwitchTimer = undefined;
       if (ryzeBgmState.track !== i || !ryzeBgmState.playing) return;
       const n = getRyzeAudio(i);
-      if (n.paused && !keepPos(i)) n.currentTime = 0;
+      if (n.paused && !keepPos(i)) rewindRyzeAudio(n, i);
       playRyzeTrackWithFade(i);
     }, RYZE_BGM_FADE_MS + RYZE_BGM_SWITCH_GAP_MS);
     return;
@@ -520,7 +532,7 @@ export const selectRyzeBgmTrack = (i: number, opts?: { resume?: boolean }) => {
   // 아직 페이드아웃 중이라 소리가 나고 있는 곡을 곧바로 다시 고른 경우엔 처음으로 되감지
   // 않고(뚝 튀는 소리 방지) 그 자리에서 음량만 다시 올린다.
   const next = getRyzeAudio(i);
-  if (next.paused && !keepPos(i)) next.currentTime = 0;
+  if (next.paused && !keepPos(i)) rewindRyzeAudio(next, i);
   playRyzeTrackWithFade(i);
 };
 
@@ -620,7 +632,7 @@ export function useRyzeBgm(pathname: string) {
       ryzeInArea = true;
       ryzeDucked = false;
       disarmRyzeAutoplayUnlock();
-      ryzeAudios.forEach((a) => { if (a) stopRyzeAudio(a); });
+      ryzeAudios.forEach((a, i) => { if (a) stopRyzeAudio(a, i); });
       setRyzeBgmState({ track: sectionTrack, playing: false, waiting: false });
       const audio = getRyzeAudio(sectionTrack);
       audio.volume = RYZE_BGM_TRACKS[sectionTrack].gain;
@@ -650,9 +662,9 @@ export function useRyzeBgm(pathname: string) {
       disarmRyzeAutoplayUnlock();
       ryzePlayToken++;
       setRyzeBgmState({ playing: false, waiting: false });
-      ryzeAudios.forEach((a) => {
+      ryzeAudios.forEach((a, i) => {
         if (a && (!a.paused || a._fadeTimer)) {
-          fadeRyzeAudio(a, 0, RYZE_BGM_LEAVE_FADE_MS, () => { a.pause(); a.currentTime = 0; });
+          fadeRyzeAudio(a, 0, RYZE_BGM_LEAVE_FADE_MS, () => { a.pause(); rewindRyzeAudio(a, i); });
         }
       });
     }
@@ -748,10 +760,12 @@ export const RyzeMusicToggle: React.FC<{ onDarkBg?: boolean }> = ({ onDarkBg = f
       aria-label={playing ? 'Pause music' : 'Play music'}
       role="button"
     >
+      {/* 여기에 exit를 넣지 않는다 — 자기만의 AnimatePresence가 없어서 페이지 전환(AppRoutes)의 exit로 등록된다.
+          페이지가 사라지는 중에 이 버튼이 처음 나타나면(RYZE 첫 애니메이션 도중 뒤로 가기) 끝나지 않는 exit를
+          기다리느라 다음 화면이 뜨지 않고 검은 화면에서 멈춘다. 사라지는 모습은 페이지 페이드아웃이 처리한다. */}
       <motion.div
         initial={{ opacity: 0, filter: 'blur(4px)' }}
         animate={{ opacity: 1, filter: 'blur(0px)' }}
-        exit={{ opacity: 0, filter: 'blur(4px)' }}
         transition={{ type: 'spring', bounce: 0.35 }}
         className="flex h-[15px] w-full items-center gap-1 rounded-full"
       >

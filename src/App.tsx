@@ -22,6 +22,7 @@ import {
   RyzeMusicToggleWithLabel,
   RyzeWorkIntroContext,
   useRyzeBgm,
+  warmRyzeBgm,
 } from './ryze/shared';
 import RyzeWorkChapterRoute from './ryze/RyzeWorkChapterRoute';
 import { RyzeWorkIntroOverlay, useRyzeWorkIntro } from './ryze/RyzeWorkIntroOverlay';
@@ -931,6 +932,8 @@ function Home() {
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                   className="group cursor-pointer flex flex-col"
                   style={{ willChange: "transform, opacity" }}
+                  // RYZE는 들어가자마자 음악이 나와야 해서, 카드에 마우스를 올리거나 손가락을 대는 순간 곡을 미리 받는다.
+                  onPointerEnter={project.customPath === '/project-new' ? warmRyzeBgm : undefined}
                   onClick={() => {
                     rememberHomeScroll();
                     navigate(project.customPath || `/project/${project.id}`);
