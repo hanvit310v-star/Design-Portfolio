@@ -1,0 +1,113 @@
+import React, { useId, useState } from 'react';
+import type { SideFile } from '../data/sideProjects';
+import { getImageUrl } from '../ryze/shared';
+
+// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 한 줄.
+// 서버가 없는 사이트라 "맞는지 검사"하는 대신, 암호화된 파일(.enc)을 브라우저에서 비밀번호로 직접 푼다.
+// 비밀번호(숫자 6자리)가 틀리면 풀리지 않는다. 잠그는 쪽은 scripts/lock-file.mjs
+
+const MAGIC = 'SIDE1';
+const ITERATIONS = 3_000_000; // scripts/lock-file.mjs와 같아야 한다
+
+class WrongPassword extends Error {}
+
+const unlock = async (path: string, password: string) => {
+  const res = await fetch(getImageUrl(path));
+  const data = new Uint8Array(await res.arrayBuffer());
+  if (!res.ok || new TextDecoder().decode(data.slice(0, 5)) !== MAGIC) throw new Error('잠긴 파일이 아님');
+
+  const { subtle } = window.crypto;
+  const base = await subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  const key = await subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: data.slice(5, 21), iterations: ITERATIONS },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
+  );
+  const plain = await subtle.decrypt({ name: 'AES-GCM', iv: data.slice(21, 33) }, key, data.slice(33))
+    .catch(() => { throw new WrongPassword(); });
+  const nameEnd = 2 + new DataView(plain).getUint16(0);
+  return { name: new TextDecoder().decode(plain.slice(2, nameEnd)), blob: new Blob([plain.slice(nameEnd)]) };
+};
+
+const save = (name: string, blob: Blob) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+};
+
+const LockedFile = ({ file, path }: { file: SideFile; path: string }) => {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [status, setStatus] = useState<'idle' | 'busy' | 'wrong' | 'failed' | 'done'>('idle');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password.length !== 6 || status === 'busy') return;
+    setStatus('busy');
+    try {
+      const { name, blob } = await unlock(path, password);
+      save(name, blob);
+      setPassword('');
+      setStatus('done');
+    } catch (error) {
+      setStatus(error instanceof WrongPassword ? 'wrong' : 'failed');
+    }
+  };
+
+  const message = {
+    idle: '',
+    busy: '확인하고 있습니다.',
+    wrong: '비밀번호가 맞지 않습니다.',
+    failed: '파일을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+    done: '다운로드를 시작했습니다.',
+  }[status];
+
+  return (
+    <div className="border-b border-white/15">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="w-full flex justify-between items-baseline gap-4 py-5 text-left cursor-pointer text-white/85 hover:text-white transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+      >
+        {file.label}
+        <span className="text-sm text-white/55 whitespace-nowrap">{file.type} · 비밀번호 필요</span>
+      </button>
+      {open && (
+        <form id={id} onSubmit={submit} className="pb-6">
+          <div className="flex gap-2 max-w-[440px]">
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              autoFocus
+              autoComplete="off"
+              aria-label={`${file.label} 비밀번호`}
+              aria-describedby={`${id}-message`}
+              aria-invalid={status === 'wrong'}
+              placeholder="숫자 6자리"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value.replace(/\D/g, '')); if (status !== 'busy') setStatus('idle'); }}
+              className="min-w-0 flex-1 h-11 px-4 rounded-lg bg-white/5 border border-white/20 text-base placeholder:text-white/50 outline-none focus:border-white transition-colors"
+            />
+            <button
+              type="submit"
+              disabled={password.length !== 6 || status === 'busy'}
+              className="h-11 px-5 rounded-lg bg-white text-[#0a0a0a] text-sm font-semibold whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-default transition-opacity"
+            >
+              다운로드
+            </button>
+          </div>
+          <p id={`${id}-message`} role="status" className={`mt-3 min-h-5 text-sm ${status === 'wrong' || status === 'failed' ? 'text-[#ff8a80]' : 'text-white/70'}`}>
+            {message}
+          </p>
+        </form>
+      )}
+    </div>
+  );
+};
+
+export default LockedFile;

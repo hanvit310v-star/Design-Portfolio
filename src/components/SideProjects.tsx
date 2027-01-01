@@ -30,11 +30,14 @@ const INFO_GAP = 48; // 책장과 소개 글 사이 간격
 // 펼쳐지는 동안 책등들이 마우스 밑으로 지나가며 연달아 열리지 않도록 잠시 무시하는 시간(ms)
 const OPEN_LOCK_MS = 180;
 
-// 펼쳤을 때의 폭 (이미지 비율대로, 단 책장의 절반을 넘지 않게)
+const spineMin = (W: number) => (W < 640 ? 40 : 28); // 접힌 책등의 최소 폭
+
+// 펼쳤을 때의 폭. 이미지가 잘리지 않게 비율대로 펼치되, 다른 책등이 최소 폭은 갖도록 남겨 둔다.
 const openWidth = (p: SideProject, count: number, W: number, H: number) => {
-  const natural = H * Math.min(p.ratio ?? 0.8, 1.6);
+  const natural = H * Math.min(p.ratio ?? 0.8, 16 / 9);
   if (W < 640) return Math.min(natural, count === 1 ? W : 250);
-  return Math.min(natural, W * (count === 1 ? 0.6 : 0.45));
+  if (count === 1) return Math.min(natural, W * 0.6);
+  return Math.min(natural, Math.max(W * 0.45, W - (count - 1) * (spineMin(W) + GAP)));
 };
 
 // 보이는 작업들의 폭(px)을 정한다. 어떤 작업이 펼쳐져도 전체 폭(total)이 같게 맞춰서 오른쪽 끝이 흔들리지 않게 한다.
@@ -51,8 +54,7 @@ const layoutShelf = (items: SideProject[], emptyCount: number, activeId: string,
   let open = n === 1 ? total : openWidth(active, n, W, H);
   let closed = 0;
   if (n > 1) {
-    const min = W < 640 ? 40 : 28;
-    closed = Math.max(min, Math.min((total - open - gaps) / (n - 1), open)); // 남는 폭은 접힌 책등들이 나눠 갖되, 펼친 작업보다 넓어지지는 않는다
+    closed = Math.max(spineMin(W), Math.min((total - open - gaps) / (n - 1), open)); // 남는 폭은 접힌 책등들이 나눠 갖되, 펼친 작업보다 넓어지지는 않는다
     if (!hasInfo) open = Math.max(open, total - gaps - closed * (n - 1)); // 그래도 남으면 펼친 작업이 채운다
   }
   return { total, hasInfo, open, closed };
@@ -67,13 +69,18 @@ const SpineMedia = ({ project, playing }: { project: SideProject; playing: boole
     const v = videoRef.current;
     if (!v) return;
     if (playing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {});
-    else v.pause();
+    else {
+      v.pause();
+      v.currentTime = 0; // 다음에 다시 처음부터, 멈춘 동안에는 첫 장면이 보이게
+    }
   }, [playing]);
 
-  return project.video ? (
-    <video ref={videoRef} src={getImageUrl(project.video)} poster={getImageUrl(project.thumbnail)} muted loop playsInline preload="none" className="side-spine-media" />
+  const src = project.preview ?? project.video;
+  const style = { objectPosition: project.focus };
+  return src ? (
+    <video ref={videoRef} src={getImageUrl(src)} style={style} poster={getImageUrl(project.thumbnail)} muted loop playsInline preload="none" className="side-spine-media" />
   ) : (
-    <img src={getImageUrl(project.thumbnail)} alt="" draggable={false} loading="lazy" className="side-spine-media" />
+    <img src={getImageUrl(project.thumbnail)} alt="" style={style} draggable={false} loading="lazy" className="side-spine-media" />
   );
 };
 

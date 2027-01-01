@@ -15,17 +15,19 @@ export interface SideProcessStep {
 export interface SideFile {
   label: string;
   type: string; // 오른쪽에 작게 표시 (예: 'PDF', 'Figma')
-  path?: string; // public/ 기준 경로 또는 https 링크. 없으면 '준비 중'으로 보인다.
+  path?: string; // npm run lock-file로 잠근 .enc 파일 (예: 'side/files/이름.enc'). 비밀번호가 맞아야 받을 수 있다. 없으면 '준비 중'
 }
 
 // 파일 경로는 모두 public/ 기준이다. ?가 붙은 칸은 비워 두면 화면에서 그 부분이 숨겨진다.
 export interface SideProject {
-  id: string; // 상세 페이지 주소가 된다: /side/<id>. 영문·숫자·하이픈만 쓴다.
+  id: string; // 작업을 구분하는 이름. 서로 겹치지 않게 영문·숫자·하이픈으로 쓴다.
   title: string; // 영어 제목은 Ivy Presto 이탤릭, 한글이 섞이면 Pretendard로 보인다.
   category: SideCategory; // 대표 분류 하나만
-  thumbnail: string; // 책장 이미지. 영상이 없으면 상세 페이지 대표 이미지로도 쓴다.
-  ratio?: number; // 책장에서 펼쳐졌을 때의 가로/세로 비율 = 이미지 가로÷세로 (세로형 0.8, 가로형 1.6). 기본 0.8
-  video?: string; // 책장에서 펼치면 무음 미리보기, 상세 페이지에서 재생
+  thumbnail: string; // 책장 이미지. 상세 팝업의 대표 이미지(영상이 있으면 재생 전 화면)로도 쓴다.
+  ratio?: number; // 책장에서 펼쳐졌을 때의 가로/세로 비율 = 이미지 가로÷세로 (세로형 0.8, 16:9 영상은 16 / 9). 기본 0.8
+  focus?: string; // 책장에서 이미지가 잘릴 때 남길 위치 (CSS object-position, 예: '90% 50%'). 기본은 가운데
+  preview?: string; // 책장에서 호버하면 무음으로 도는 짧은 영상. 없으면 video를 쓴다.
+  video?: string; // 상세 팝업에서 소리와 함께 재생하는 본편
   overview?: string;
   period?: string;
   tools?: string;
@@ -35,22 +37,19 @@ export interface SideProject {
 }
 
 // 책장은 작업 개수에 맞춰 자동으로 늘고 줄며, 분류 탭은 분류가 2개 이상이 되면 나타난다.
-// TODO: 아래 한 개는 임시 내용이다(이미지는 RYZE 이미지 축소본). 실제 작업으로 바꾼 뒤 public/side/temp-*.jpg를 지운다.
 export const SIDE_PROJECTS: SideProject[] = [
   {
-    id: 'temp-01',
-    title: 'Work Title 01',
+    id: 'toss-card',
+    title: 'Toss Card',
     category: 'Motion Graphics',
-    thumbnail: 'side/temp-01.jpg',
-    ratio: 1.57,
-    overview: '이 작업을 왜 만들었고 무엇을 보여주고 싶었는지 적는 자리입니다. 두세 문장이면 충분합니다.',
-    period: '제작 기간',
-    tools: '사용한 도구',
-    process: [
-      { title: '첫 번째 단계', text: '어떻게 만들었는지 글로 설명하는 자리입니다. 옆에는 스케치나 작업 화면을 둡니다.', image: 'side/temp-process-1.jpg' },
-      { title: '두 번째 단계', text: '단계는 필요한 만큼 추가합니다. 이미지 대신 짧은 영상도 넣을 수 있습니다.', image: 'side/temp-process-2.jpg' },
-    ],
-    files: [{ label: '파일 이름', type: 'PDF' }],
+    thumbnail: 'side/toss-card-thumb.jpg',
+    ratio: 16 / 9,
+    focus: '92% 50%', // 좁은 화면에서 잘릴 때 카드와 지갑이 보이도록
+    preview: 'side/toss-card-preview.mp4',
+    video: 'side/toss-card-4k.mp4',
+    overview:
+      '“토스 카드, 나다움을 고르다”를 주제로 만든 25초 모션그래픽입니다. 누구나 자신에게 맞는 카드를 스스로 고른다는 생각에서 출발해, 카드마다 디자인에 담긴 배려를 장면별로 보여 줍니다.\n\n토스의 공식 광고가 아닌 개인 연습 작업입니다.',
+    files: [{ label: '작업 지시서', type: 'MD', path: 'side/files/toss-card-brief.enc' }],
   },
 ];
 

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "lock-file": "node scripts/lock-file.mjs"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",

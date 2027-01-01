@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { SIDE_PROJECTS, sideTitleClass, type SideProject } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
+import LockedFile from './LockedFile';
 
 // 사이드 프로젝트 공통 상세 팝업. 홈 위에 떠서 주소가 바뀌지 않고, 모든 작업이 이 틀 하나를 함께 쓴다.
 // 열고 닫는 것은 SideProjects.tsx가 맡는다(AnimatePresence로 감싸 닫힐 때도 부드럽게 사라진다).
@@ -88,7 +89,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, onClose, onSelect }) => {
             {project.title}
           </h1>
 
-          <div className="h-[52vh] md:h-[min(66vh,620px)] rounded-2xl overflow-hidden bg-[#111]">
+          <div className={`${project.video ? 'w-full aspect-video max-h-[72vh]' : 'h-[52vh] md:h-[min(66vh,620px)]'} rounded-2xl overflow-hidden bg-[#111]`}>
             {project.video ? (
               <video src={getImageUrl(project.video)} poster={getImageUrl(project.thumbnail)} controls playsInline preload="metadata" className="w-full h-full object-contain" />
             ) : (
@@ -149,10 +150,7 @@ const SideProjectDetail: React.FC<Props> = ({ project, onClose, onSelect }) => {
                   return (
                     <li key={file.label}>
                       {file.path ? (
-                        <a href={getImageUrl(file.path)} target="_blank" rel="noopener noreferrer" className={`${row} hover:border-white transition-colors`}>
-                          {file.label}
-                          <span className="text-sm text-white/55">{file.type}</span>
-                        </a>
+                        <LockedFile file={file} path={file.path} />
                       ) : (
                         <div className={`${row} text-white/55`}>
                           {file.label}

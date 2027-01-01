@@ -58,6 +58,7 @@ src/
     UnicornBackground.tsx   — 다른 프로젝트 상세 페이지용 WebGL 배경
     SideProjects.tsx        — 홈의 사이드 프로젝트 책장 (모양은 index.css의 .side-shelf/.side-spine)
     SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 팝업 (홈 위에 뜸, 라우트 없음)
+    LockedFile.tsx          — 비밀번호로 푸는 첨부 파일 한 줄
   data/
     projects.tsx            — PROJECTS 배열, Project 타입, TOC_KO(목차 한글 라벨)
     sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 팝업 내용)
@@ -93,6 +94,12 @@ src/
 - 닫기 버튼, 바깥 누르기, Esc, 뒤로 가기로 닫히고 보던 스크롤 위치가 그대로여야 한다.
 - 영상, 첨부 파일, 제작 과정 글을 담는다. 모든 작업이 `SideProjectDetail.tsx` 공통 틀을 함께 쓰고, 비어 있는 칸은 숨긴다.
 
+**첨부 파일 — 비밀번호가 맞아야만 다운로드**
+- 저장소가 공개라서 첨부 파일 원본을 `public/`이나 저장소에 넣지 않는다. 암호화한 `.enc`만 올린다.
+- 잠그기: `npm run lock-file -- "<원본 경로>" <영문-이름>` → `public/side/files/<영문-이름>.enc` 생성 → `files`의 `path`에 적는다.
+- 비밀번호는 숫자 6자리다(사용자가 정함). 사용자가 터미널에 직접 입력한다. 코드·문서·커밋 메시지·대화에 적지 않는다.
+- 푸는 쪽은 `src/components/LockedFile.tsx`, 잠그는 쪽은 `scripts/lock-file.mjs`. 둘의 파일 구조와 반복 횟수(`ITERATIONS`)는 항상 같아야 한다.
+
 **빈 카드**
 - 내용이 없는 "Coming Soon" 카드는 눌러도 상세 팝업이 뜨지 않는다. 개수는 `EMPTY_CARDS`로 정한다.
 
@@ -100,7 +107,7 @@ src/
 1. 이미지·영상·파일을 `public/side/`에 넣는다.
 2. `src/data/sideProjects.ts`의 `SIDE_PROJECTS`에 항목을 추가한다. `ratio`는 이미지 가로÷세로 값이다.
 3. 빈 카드가 남아 있으면 `EMPTY_CARDS`를 추가한 작업 수만큼 줄인다.
-4. `temp-`로 시작하는 작업과 이미지는 임시 내용이다. 실제 작업이 들어오면 지운다.
+4. 영상 작업은 파일을 셋으로 나눈다: `preview`(호버용, 무음, 짧고 가볍게 약 1MB) / `video`(팝업 본편, 소리 포함. 토스 카드는 사용자 요청으로 웹용 4K 약 30MB) / `thumbnail`(재생 전 이미지). GitHub는 파일 하나가 100MB를 넘으면 거부하므로 용량을 줄인 웹용 파일을 쓴다.
 
 ## RYZE 케이스 스터디 — 파일 위치
 
