@@ -1,0 +1,290 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { EMPTY_CARDS, SIDE_CATEGORIES, SIDE_PROJECTS, sideTitleClass, type SideCategory, type SideProject } from '../data/sideProjects';
+import { getImageUrl } from '../ryze/shared';
+
+// 홈 Portfolio 섹션의 메인 4개 아래에 붙는 "책장" 배치.
+// 작업이 책등처럼 한 줄에 꽂혀 있고, 마우스를 올린(휴대폰에서는 누른) 작업만 컬러로 펼쳐진다.
+// 내용은 src/data/sideProjects.ts에서만 수정한다 — 작업 개수에 맞춰 책장 폭이 자동으로 정해진다:
+//   적을 때  : 책장이 작업 수만큼만 차지하고, 남는 오른쪽에 제목·소개가 들어간다
+//   많을 때  : 책장이 가로를 꽉 채우고 책등이 점점 얇아진다(최소 폭부터는 옆으로 스크롤)
+
+type Filter = 'All' | SideCategory;
+
+const TABS: { name: Filter; count: number }[] = [
+  { name: 'All' as Filter, count: SIDE_PROJECTS.length },
+  ...SIDE_CATEGORIES.map((name) => ({
+    name: name as Filter,
+    count: SIDE_PROJECTS.filter((p) => p.category === name).length,
+  })),
+].filter((tab) => tab.count > 0);
+const SHOW_TABS = TABS.length > 2; // 분류가 하나뿐이면 나눌 것이 없으므로 탭을 숨긴다
+
+const matches = (p: SideProject, filter: Filter) => filter === 'All' || p.category === filter;
+
+const GAP = 6; // 책등 사이 간격
+const SPINE_WIDTH = 180; // 자리가 넉넉할 때 접힌 책등의 폭
+const INFO_MIN = 320; // 오른쪽에 제목·소개를 넣을 수 있는 최소 폭
+const INFO_GAP = 48; // 책장과 소개 글 사이 간격
+// 펼쳐지는 동안 책등들이 마우스 밑으로 지나가며 연달아 열리지 않도록 잠시 무시하는 시간(ms)
+const OPEN_LOCK_MS = 180;
+
+// 펼쳤을 때의 폭 (이미지 비율대로, 단 책장의 절반을 넘지 않게)
+const openWidth = (p: SideProject, count: number, W: number, H: number) => {
+  const natural = H * Math.min(p.ratio ?? 0.8, 1.6);
+  if (W < 640) return Math.min(natural, count === 1 ? W : 250);
+  return Math.min(natural, W * (count === 1 ? 0.6 : 0.45));
+};
+
+// 보이는 작업들의 폭(px)을 정한다. 어떤 작업이 펼쳐져도 전체 폭(total)이 같게 맞춰서 오른쪽 끝이 흔들리지 않게 한다.
+// emptyCount는 뒤에 붙는 빈 카드 수 — 접힌 책등과 같은 폭을 쓴다.
+const layoutShelf = (items: SideProject[], emptyCount: number, activeId: string, W: number, H: number) => {
+  const n = items.length + emptyCount;
+  const gaps = GAP * (n - 1);
+  const widest = Math.max(...items.map((p) => openWidth(p, n, W, H)));
+  const compact = widest + SPINE_WIDTH * (n - 1) + gaps;
+  const hasInfo = W >= 640 && W - compact >= INFO_MIN + INFO_GAP;
+  const total = hasInfo ? compact : W;
+
+  const active = items.find((p) => p.id === activeId) ?? items[0];
+  let open = n === 1 ? total : openWidth(active, n, W, H);
+  let closed = 0;
+  if (n > 1) {
+    const min = W < 640 ? 40 : 28;
+    closed = Math.max(min, Math.min((total - open - gaps) / (n - 1), open)); // 남는 폭은 접힌 책등들이 나눠 갖되, 펼친 작업보다 넓어지지는 않는다
+    if (!hasInfo) open = Math.max(open, total - gaps - closed * (n - 1)); // 그래도 남으면 펼친 작업이 채운다
+  }
+  return { total, hasInfo, open, closed };
+};
+
+// 상세 페이지에서 돌아왔을 때 보던 분류와 작업이 그대로 펼쳐져 있도록 기억해 둔다.
+const remembered: { filter: Filter; id: string } = { filter: 'All', id: SIDE_PROJECTS[0]?.id ?? '' };
+
+const SpineMedia = ({ project, playing }: { project: SideProject; playing: boolean }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (playing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {});
+    else v.pause();
+  }, [playing]);
+
+  return project.video ? (
+    <video ref={videoRef} src={getImageUrl(project.video)} poster={getImageUrl(project.thumbnail)} muted loop playsInline preload="none" className="side-spine-media" />
+  ) : (
+    <img src={getImageUrl(project.thumbnail)} alt="" draggable={false} loading="lazy" className="side-spine-media" />
+  );
+};
+
+// onLeave: 상세 페이지로 떠나기 직전에 부른다(홈 스크롤 위치 저장용).
+const SideProjects = React.memo(({ onLeave }: { onLeave: () => void }) => {
+  const [filter, setFilter] = useState<Filter>(remembered.filter);
+  const [activeId, setActiveId] = useState(remembered.id);
+  const [engaged, setEngaged] = useState(false); // 마우스·키보드·터치로 책장을 보고 있는 중인지 (영상 미리보기용)
+  const [size, setSize] = useState({ W: 0, H: 0 });
+  const [animated, setAnimated] = useState(false); // 처음 그릴 때와 창 크기를 바꿀 때는 애니메이션 없이 바로 맞춘다
+  const rootRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const lockUntil = useRef(0);
+  const pointerType = useRef('mouse');
+  const location = useLocation();
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => {
+      const W = frame.clientWidth;
+      const H = frame.clientHeight;
+      setSize((prev) => (prev.W === W && prev.H === H ? prev : { W, H }));
+      setAnimated(false);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+
+  // 상세 페이지의 "돌아가기"로 들어온 경우 이 영역으로 바로 이동한다.
+  useLayoutEffect(() => {
+    if ((location.state as { to?: string } | null)?.to === 'side-projects') {
+      rootRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      // 한 번 쓴 표시는 지운다 — 남겨 두면 새로고침할 때마다 이 위치로 끌려온다.
+      window.history.replaceState({ ...window.history.state, usr: null }, '');
+    }
+  }, []);
+
+  useEffect(() => {
+    remembered.filter = filter;
+    remembered.id = activeId;
+  }, [filter, activeId]);
+
+  const active = SIDE_PROJECTS.find((p) => p.id === activeId);
+  if (!active) return null; // 작업이 하나도 없으면 이 영역 자체를 숨긴다
+
+  const { W, H } = size;
+  const visible = SIDE_PROJECTS.filter((p) => matches(p, filter));
+  const emptyCount = filter === 'All' ? EMPTY_CARDS : 0; // 빈 카드는 분류가 없으므로 All에서만 보인다
+  const shelf = layoutShelf(visible, emptyCount, activeId, W, H);
+  // 전체 작업 수가 적으면 제목이 항상 오른쪽에 있으므로 아래 제목 줄은 아예 만들지 않는다.
+  // (분류를 바꿀 때마다 섹션 높이가 변하지 않도록 '전체' 기준으로만 정한다)
+  const needsCaption = !layoutShelf(SIDE_PROJECTS, EMPTY_CARDS, activeId, W, H).hasInfo;
+
+  const open = (id: string) => {
+    setEngaged(true);
+    setAnimated(true);
+    if (id !== activeId) setActiveId(id);
+  };
+
+  const selectFilter = (next: Filter) => {
+    if (next === filter) return;
+    setAnimated(true);
+    setFilter(next);
+    if (!matches(active, next)) setActiveId(SIDE_PROJECTS.find((p) => matches(p, next))!.id);
+    shelfRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+  };
+
+  // 휴대폰: 누른 작업이 화면 밖으로 걸쳐 펼쳐지면 다 보이도록 책장을 옆으로 민다(펼침이 끝난 뒤).
+  const revealAfterOpen = (el: HTMLElement) => {
+    window.setTimeout(() => {
+      const box = shelfRef.current;
+      if (!box) return;
+      const s = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const dx = r.right > s.right - 16 ? r.right - s.right + 16 : r.left < s.left ? r.left - s.left : 0;
+      if (dx) box.scrollBy({ left: dx, behavior: 'smooth' });
+    }, 680);
+  };
+
+  const leave = (e: React.MouseEvent) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) onLeave(); // 새 탭으로 여는 클릭은 제외
+  };
+
+  return (
+    <div ref={rootRef} id="side-projects" className="mt-24 md:mt-36 pt-14 border-t border-white/10 scroll-mt-[69px]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-8">
+        <h2
+          className="font-ivypresto text-[40px] md:text-5xl leading-none md:leading-none font-light italic whitespace-nowrap"
+          style={{ textShadow: '0 0 18px rgba(255,255,255,0.22)' }}
+        >
+          Side Projects
+        </h2>
+        {SHOW_TABS && (
+          <div
+            role="group"
+            aria-label="사이드 프로젝트 분류"
+            className="ryze-no-scrollbar flex gap-6 md:gap-8 overflow-x-auto -mr-4 pr-4 md:mr-0 md:pr-0"
+          >
+            {TABS.map(({ name, count }) => {
+              const on = filter === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => selectFilter(name)}
+                  className={`relative py-3 whitespace-nowrap text-sm cursor-pointer transition-colors duration-300 after:absolute after:inset-x-0 after:bottom-1 after:h-px after:bg-white after:origin-left after:transition-transform after:duration-500 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white ${on ? 'text-white after:scale-x-100' : 'text-white/55 hover:text-white after:scale-x-0'}`}
+                >
+                  {name}
+                  <sup className="ml-[5px] text-[11px] tabular-nums">{count}</sup>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 모양·움직임은 index.css의 .side-shelf / .side-spine, 폭은 위 layoutShelf가 정한다 */}
+      <div ref={frameRef} className="side-frame relative mt-6 md:mt-9">
+        <div
+          ref={shelfRef}
+          className={`side-shelf ryze-no-scrollbar ${animated ? 'is-animated' : ''}`}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setEngaged(false); }}
+        >
+          {W > 0 && SIDE_PROJECTS.map((project, i) => {
+            const isActive = project.id === activeId;
+            const isOff = !matches(project, filter);
+            const isLast = emptyCount === 0 && project === visible[visible.length - 1];
+            return (
+              <Link
+                key={project.id}
+                to={`/side/${project.id}`}
+                draggable={false}
+                aria-label={`${project.title}, ${project.category}`}
+                aria-hidden={isOff || undefined}
+                tabIndex={isOff ? -1 : 0}
+                className={`side-spine ${isActive ? 'is-active' : ''} ${isOff ? 'is-off' : ''}`}
+                style={{
+                  width: isOff ? 0 : isActive ? shelf.open : shelf.closed,
+                  marginRight: isOff || isLast ? 0 : GAP,
+                  '--media-w': `${openWidth(project, SIDE_PROJECTS.length + EMPTY_CARDS, W, H)}px`,
+                } as React.CSSProperties}
+                onPointerDown={(e) => { pointerType.current = e.pointerType; }}
+                onPointerMove={(e) => {
+                  if (e.pointerType !== 'mouse') return;
+                  pointerType.current = 'mouse';
+                  const now = performance.now();
+                  if (isActive) { if (!engaged) setEngaged(true); return; }
+                  if (now < lockUntil.current) return;
+                  lockUntil.current = now + OPEN_LOCK_MS;
+                  open(project.id);
+                }}
+                onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) open(project.id); }}
+                onClick={(e) => {
+                  // 터치: 첫 번째 누름은 펼치기, 펼쳐진 것을 다시 누르면 상세 페이지로 이동
+                  if (pointerType.current !== 'mouse' && !isActive) {
+                    e.preventDefault();
+                    open(project.id);
+                    revealAfterOpen(e.currentTarget);
+                    return;
+                  }
+                  remembered.id = project.id;
+                  leave(e);
+                }}
+              >
+                <SpineMedia project={project} playing={isActive && engaged} />
+                <span className="side-spine-number">{String(i + 1).padStart(2, '0')}</span>
+              </Link>
+            );
+          })}
+          {W > 0 && Array.from({ length: EMPTY_CARDS }, (_, i) => (
+            // 아직 내용이 없는 자리 — 링크가 아니라서 눌러도 아무 일도 일어나지 않는다
+            <div
+              key={`empty-${i}`}
+              aria-hidden="true"
+              className={`side-spine is-empty ${emptyCount ? '' : 'is-off'}`}
+              style={{ width: emptyCount ? shelf.closed : 0, marginRight: emptyCount && i < EMPTY_CARDS - 1 ? GAP : 0 }}
+            >
+              <span className="side-empty-label">Coming Soon</span>
+            </div>
+          ))}
+        </div>
+
+        {shelf.hasInfo && W > 0 && (
+          // 책장이 짧을 때 남는 오른쪽 자리에 들어가는 제목·소개.
+          // 분류를 바꿔 새로 나타날 때는 책장이 다 줄어든 뒤에 보이도록 늦게 켠다(is-late).
+          <div className={`absolute bottom-0 right-0 ${animated ? 'side-fade is-late' : ''}`} style={{ left: shelf.total + INFO_GAP }}>
+            <Link key={active.id} to={`/side/${active.id}`} onClick={leave} className="side-title side-fade block w-fit">
+              <span className="block text-sm text-white/60">{active.category}</span>
+              <h3 className={`mt-3 text-[32px] lg:text-[44px] leading-[1.15] lg:leading-[1.15] break-keep ${sideTitleClass(active.title)}`}>{active.title}</h3>
+              {active.overview && (
+                <p className="mt-4 max-w-[30em] text-[15px] leading-[1.8] text-white/70 break-keep line-clamp-4">{active.overview}</p>
+              )}
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {needsCaption && (
+        <div className={`mt-5 min-h-[58px] md:min-h-10 ${shelf.hasInfo ? 'invisible' : ''}`}>
+          <Link key={active.id} to={`/side/${active.id}`} onClick={leave} className="side-title side-fade flex flex-wrap items-baseline gap-x-5 gap-y-1 w-fit">
+            <h3 className={`w-full md:w-auto text-[26px] md:text-3xl leading-tight md:leading-tight break-keep ${sideTitleClass(active.title)}`}>{active.title}</h3>
+            <span className="text-sm text-white/60">{active.category}</span>
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default SideProjects;

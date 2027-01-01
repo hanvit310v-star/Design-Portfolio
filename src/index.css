@@ -188,6 +188,94 @@ html.ryze-planning-snap {
     0 0 24px rgba(255, 255, 255, 0.07);    /* 바깥으로 퍼지는 은은한 빛 */
 }
 
+/* 사이드 프로젝트 책장 (components/SideProjects.tsx). 각 책등의 폭은 컴포넌트가 px로 계산해 넣고,
+   여기서는 그 폭이 모두 같은 시간·같은 곡선으로 변하게만 한다 — 그래야 전체 폭이 일정하게 유지돼
+   움직임이 출렁이지 않는다. 선택한 분류가 아닌 작업(.is-off)은 폭 0으로 접히며 사라진다. */
+.side-frame { height: 340px; } /* 책장 높이 */
+@media (min-width: 768px) { .side-frame { height: 420px; } }
+.side-shelf {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+@media (max-width: 767px) { .side-shelf { margin-right: -16px; padding-right: 16px; } } /* 오른쪽 화면 끝까지 */
+.side-spine {
+  position: relative;
+  flex: none;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.7s ease;
+}
+.side-spine.is-off { opacity: 0; pointer-events: none; }
+/* 내용이 아직 없는 빈 카드 — 점선 테두리 + 책등처럼 세로로 선 글자 */
+.side-spine.is-empty { background: transparent; cursor: default; }
+.side-spine.is-empty:not(.is-off) { border: 1px dashed rgba(255, 255, 255, 0.2); }
+.side-empty-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  user-select: none;
+}
+.side-spine:focus-visible { outline: 1px solid #fff; outline-offset: -3px; }
+.side-spine-media {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--media-w); /* 책등이 접혀도 이미지 크기는 그대로 — 창문처럼 가려지기만 한다 */
+  min-width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform: translateX(-50%);
+  filter: grayscale(1) brightness(0.5);
+  transition: filter 0.65s ease, transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.side-spine.is-active .side-spine-media { filter: grayscale(0) brightness(1); }
+.side-spine-number {
+  position: absolute;
+  inset: auto 0 14px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+.side-spine.is-active .side-spine-number { opacity: 0; }
+.side-shelf.is-animated .side-spine {
+  transition: width 0.65s cubic-bezier(0.3, 0, 0.1, 1), margin 0.65s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.4s ease, border-color 0.7s ease;
+}
+.side-shelf.is-animated .side-spine-number { transition: opacity 0.3s ease; }
+/* 호버 — 메인 카드처럼 평소엔 살짝 어둡다가, 올리면 밝아지며 이미지가 커진다.
+   이미지와 제목 중 어느 쪽에 올려도 함께 반응한다. 마우스가 없는 기기에서는 늘 밝게 둔다. */
+@media (hover: hover) {
+  .side-spine.is-active .side-spine-media { filter: grayscale(0) brightness(0.8); }
+  #side-projects:has(.side-spine.is-active:hover, .side-title:hover) .side-spine.is-active .side-spine-media {
+    filter: grayscale(0) brightness(1);
+    transform: translateX(-50%) scale(1.05);
+  }
+  .side-spine.is-empty:not(.is-off):hover { border-color: rgba(255, 255, 255, 0.4); }
+  .side-spine.is-empty:hover .side-empty-label { color: rgba(255, 255, 255, 0.8); }
+}
+.side-empty-label { transition: color 0.7s; }
+.side-fade { animation: sideFade 0.5s ease both; }
+.side-fade.is-late { animation-delay: 0.45s; }
+@keyframes sideFade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .side-shelf.is-animated .side-spine,
+  .side-spine-media { transition: none; }
+  .side-fade { animation: none; }
+}
+
 /* Hide Unicorn Studio Watermark
    - href 기준: 워터마크 링크를 숨김
    - [data-us-project] a 기준: 임베드 컨테이너 안의 모든 링크(=워터마크)를 숨겨,

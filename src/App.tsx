@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, ArrowUp, Search } from 'lucide-react';
 import UnicornBackground from './components/UnicornBackground';
 import AiArchiveSection from './components/AiArchiveSection';
+import SideProjects from './components/SideProjects';
+import SideProjectDetail from './components/SideProjectDetail';
 import {
   getImageUrl,
   getRyzeHeroPlayed,
@@ -27,6 +29,7 @@ import { RyzeHero } from './ryze/RyzeHero';
 import { RyzeProjectsSection } from './ryze/RyzeProjectsSection';
 import { RyzeProjectDetail } from './ryze/RyzeOverview';
 import { PROJECTS, TOC_KO } from './data/projects';
+import { SIDE_PROJECTS } from './data/sideProjects';
 import { IMAGE_SIZES } from './data/imageSizes';
 
 // --- Components ---
@@ -616,6 +619,11 @@ const ScrollRestorer = ({ scrollPos, justReturned }: { scrollPos: { current: num
 
 const scrollPos = { current: 0 };
 const justReturned = { current: false };
+// 홈을 떠나기 직전에 부르면, 돌아왔을 때 ScrollRestorer가 그 위치로 되돌린다.
+const rememberHomeScroll = () => {
+  scrollPos.current = window.scrollY;
+  justReturned.current = true;
+};
 
 // 사원증 3D 애니메이션 (badge.html / Three.js)을 iframe으로 임베드.
 // 화면에 보일 때만 애니메이션을 돌리고, 동시에 배경 UnicornStudio WebGL을 멈춰
@@ -917,8 +925,7 @@ function Home() {
                   className="group cursor-pointer flex flex-col"
                   style={{ willChange: "transform, opacity" }}
                   onClick={() => {
-                    scrollPos.current = window.scrollY;
-                    justReturned.current = true;
+                    rememberHomeScroll();
                     navigate(project.customPath || `/project/${project.id}`);
                   }}
                 >
@@ -965,6 +972,9 @@ function Home() {
                 </motion.div>
               ))}
             </div>
+
+            {/* 사이드 프로젝트 — 내용은 data/sideProjects.ts에서 수정 */}
+            <SideProjects onLeave={rememberHomeScroll} />
           </div>
         </section>
 
@@ -1052,10 +1062,11 @@ function AppRoutes() {
     const p = location.pathname;
     const PROJECT_TAB_TITLES: Record<string, string> = { '1': '추모', '2': '29CM', '3': 'CGV', '4': 'RYZE' };
     const projectId = p.match(/^\/project\/([^/]+)/)?.[1];
+    const sideId = p.match(/^\/side\/([^/]+)/)?.[1]; // 사이드 프로젝트는 작업 제목을 그대로 쓴다
     document.title =
       p === '/project-new' || p.startsWith('/projects/')
         ? 'RYZE'
-        : (projectId && PROJECT_TAB_TITLES[projectId]) || 'Design Portfolio';
+        : (projectId && PROJECT_TAB_TITLES[projectId]) || SIDE_PROJECTS.find((s) => s.id === sideId)?.title || 'Design Portfolio';
   }, [location.pathname]);
   // "/project-new"(메인 홈)는 RyzeProjectsSection 헤더 안에 이미 자체 BGM 토글이 있고,
   // "/projects/2/:chapter"(Planning)는 화면마다 배경 밝기가 달라 RyzeWorkChapterDetail
@@ -1073,6 +1084,7 @@ function AppRoutes() {
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<Home />} />
           <Route path="/project/:id" element={<ProjectDetail />} />
+          <Route path="/side/:id" element={<SideProjectDetail />} />
           <Route path="/project-new" element={<NewProjectPlaceholder />} />
           <Route path="/projects/:n" element={<RyzeProjectDetail />} />
           <Route path="/projects/2/:chapter" element={<RyzeWorkChapterRoute />} />

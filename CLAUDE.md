@@ -31,6 +31,7 @@
 | 추모 프로젝트 (`/project/1`) | `추모` |
 | 29CM 프로젝트 (`/project/2`) | `29CM` |
 | CGV 프로젝트 (`/project/3`) | `CGV` |
+| 사이드 프로젝트 (`/side/:id`) | 작업 제목 그대로 (`data/sideProjects.ts`의 `title`) |
 
 - 구현 위치: `src/App.tsx`의 `AppRoutes` 안 `useEffect`(`PROJECT_TAB_TITLES` 표). 기본값은 `index.html`의 `<title>Design Portfolio</title>`.
 - `/project/:id`의 숫자는 `src/data/projects.tsx`의 `id`와 같다. **새 프로젝트를 추가하거나 라우트를 바꾸면 이 표와 `PROJECT_TAB_TITLES`를 함께 갱신한다.**
@@ -55,8 +56,11 @@ src/
   components/
     TermTooltip.tsx         — 호버 설명 툴팁 (프로젝트 데이터 안에서 재사용)
     UnicornBackground.tsx   — 다른 프로젝트 상세 페이지용 WebGL 배경
+    SideProjects.tsx        — 홈의 사이드 프로젝트 책장 (모양은 index.css의 .side-shelf/.side-spine)
+    SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 페이지 (/side/:id)
   data/
     projects.tsx            — PROJECTS 배열, Project 타입, TOC_KO(목차 한글 라벨)
+    sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 페이지 내용)
   ryze/                     — RYZE 케이스 스터디 전용 (아래 "RYZE 케이스 스터디" 참고)
     shared.tsx
     RyzeHero.tsx
@@ -67,6 +71,34 @@ src/
 ```
 
 `App.tsx`에 남아있는 것: 라우팅(`AppRoutes`/`App`), 일반 프로젝트 상세(`ProjectDetail` + `PortfolioImages`/`CurtainTransition`/`ScrollToTopButton`/`isPortfolioInView`), 홈(`Home` + `BadgeSection`/`ScrollRestorer`), RYZE 진입점(`NewProjectPlaceholder`, RYZE 컴포넌트들을 조립만 함).
+
+## 사이드 프로젝트 — 사용자 지시사항
+
+홈 Portfolio 섹션의 메인 프로젝트 4개 아래에 붙는 "Side Projects" 영역. 아래는 사용자가 직접 정한 내용이므로, 바꾸려면 먼저 사용자에게 확인한다.
+
+**역할**
+- 메인 프로젝트 4개가 더 눈에 띄어야 한다. 메인 카드의 크기·모양은 사이드 프로젝트 작업 중에 건드리지 않는다.
+- 사이드 프로젝트는 모션그래픽, 콘텐츠 디자인 등 여러 작업이 계속 늘어나는 곳이다. 작업마다 대표 분류를 하나만 붙이고, 분류 탭으로 같은 종류끼리 볼 수 있게 한다.
+- 디자인은 기존 포트폴리오(검은 배경, Ivy Presto 이탤릭 제목, 둥근 모서리)와 일관되게 한다.
+
+**배치 — "책장"으로 확정** (필름·문장 안도 비교했고 책장을 선택함)
+- 세로로 길어지지 않아야 하고, 평범한 카드 그리드로 되돌리지 않는다.
+- 작업을 추가하거나 빼면 책장이 자동으로 늘고 줄어야 한다. 폭 계산은 `SideProjects.tsx`의 `layoutShelf`가 맡는다.
+- "프로젝트 보기" 버튼은 넣지 않는다. 이미지나 제목을 누르면 상세 페이지로 간다.
+- 호버 액션이 있어야 한다. 메인 카드와 같은 방식(이미지 1.05배 확대 + 밝아짐)이고, 이미지와 제목 중 어디에 올려도 함께 반응한다. 제목 옆 화살표는 넣지 않는다.
+- 분류를 바꿀 때 하얗게 번쩍이는 효과(흰 배경·흰 선)를 쓰지 않는다. 모든 칸의 폭은 같은 시간·같은 곡선으로 변해야 한다.
+
+**상세 내용 — 팝업이 아니라 별도 페이지** (`/side/:id`)
+- 영상, 첨부 파일, 제작 과정 글을 담는다. 모든 작업이 `SideProjectDetail.tsx` 공통 틀을 함께 쓰고, 비어 있는 칸은 숨긴다.
+
+**빈 카드**
+- 내용이 없는 "Coming Soon" 카드는 눌러도 상세 페이지가 뜨지 않는다. 개수는 `EMPTY_CARDS`로 정한다.
+
+**작업 추가 방법**
+1. 이미지·영상·파일을 `public/side/`에 넣는다.
+2. `src/data/sideProjects.ts`의 `SIDE_PROJECTS`에 항목을 추가한다. `ratio`는 이미지 가로÷세로 값이다.
+3. 빈 카드가 남아 있으면 `EMPTY_CARDS`를 추가한 작업 수만큼 줄인다.
+4. `temp-`로 시작하는 작업과 이미지는 임시 내용이다. 실제 작업이 들어오면 지운다.
 
 ## RYZE 케이스 스터디 — 파일 위치
 
