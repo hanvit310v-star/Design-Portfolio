@@ -144,22 +144,10 @@ const SideProjectDetail: React.FC<Props> = ({ project, onClose, onSelect }) => {
 
           {!!project.files?.length && (
             <Section title="Files">
-              <ul>
-                {project.files.map((file) => {
-                  const row = 'flex justify-between items-baseline gap-4 py-5 border-b border-white/15';
-                  return (
-                    <li key={file.label}>
-                      {file.path ? (
-                        <LockedFile file={file} path={file.path} />
-                      ) : (
-                        <div className={`${row} text-white/55`}>
-                          {file.label}
-                          <span className="text-sm">{file.type} · 준비 중</span>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
+              <ul className="flex flex-col gap-3">
+                {project.files.map((file) => (
+                  <li key={file.label}><LockedFile file={file} /></li>
+                ))}
               </ul>
             </Section>
           )}

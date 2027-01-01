@@ -1,8 +1,9 @@
+import { Download, FileText } from 'lucide-react';
 import React, { useId, useState } from 'react';
 import type { SideFile } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 
-// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 한 줄.
+// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 카드(문서 아이콘 + 이름 + 형식·크기). 누르면 비밀번호 칸이 펼쳐진다.
 // 서버가 없는 사이트라 "맞는지 검사"하는 대신, 암호화된 파일(.enc)을 브라우저에서 비밀번호로 직접 푼다.
 // 비밀번호(숫자 6자리)가 틀리면 풀리지 않는다. 잠그는 쪽은 scripts/lock-file.mjs
 
@@ -36,7 +37,23 @@ const save = (name: string, blob: Blob) => {
   window.setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 };
 
-const LockedFile = ({ file, path }: { file: SideFile; path: string }) => {
+const CARD = 'max-w-[560px] rounded-xl border border-white/12 bg-white/[0.04] overflow-hidden';
+const ROW = 'w-full flex items-center gap-4 p-3 pr-5 text-left';
+
+const FileInfo = ({ file, note }: { file: SideFile; note?: string }) => (
+  <>
+    <span className="flex-none w-12 h-12 rounded-lg bg-white/[0.08] flex items-center justify-center text-white/85">
+      <FileText size={22} strokeWidth={1.5} aria-hidden="true" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px] font-medium leading-snug break-keep">{file.label}</span>
+      <span className="block mt-1 text-[13px] leading-snug text-white/60">{[file.type, file.size, note].filter(Boolean).join(' · ')}</span>
+    </span>
+  </>
+);
+
+const LockedFile = ({ file }: { file: SideFile }) => {
+  const { path } = file;
   const id = useId();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -44,7 +61,7 @@ const LockedFile = ({ file, path }: { file: SideFile; path: string }) => {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length !== 6 || status === 'busy') return;
+    if (!path || password.length !== 6 || status === 'busy') return;
     setStatus('busy');
     try {
       const { name, blob } = await unlock(path, password);
@@ -64,21 +81,24 @@ const LockedFile = ({ file, path }: { file: SideFile; path: string }) => {
     done: '다운로드를 시작했습니다.',
   }[status];
 
+  // 아직 파일이 없는 항목은 누를 수 없는 카드로 보여준다
+  if (!path) return <div className={`${CARD} ${ROW} opacity-60`}><FileInfo file={file} note="준비 중" /></div>;
+
   return (
-    <div className="border-b border-white/15">
+    <div className={`${CARD} transition-colors duration-300 hover:border-white/25 ${open ? 'border-white/25' : ''}`}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className="w-full flex justify-between items-baseline gap-4 py-5 text-left cursor-pointer text-white/85 hover:text-white transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+        className={`group ${ROW} cursor-pointer transition-colors duration-300 hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-white`}
       >
-        {file.label}
-        <span className="text-sm text-white/55 whitespace-nowrap">{file.type} · 비밀번호 필요</span>
+        <FileInfo file={file} />
+        <Download size={18} strokeWidth={1.5} aria-hidden="true" className="flex-none text-white/55 group-hover:text-white transition-colors duration-300" />
       </button>
       {open && (
-        <form id={id} onSubmit={submit} className="pb-6">
-          <div className="flex gap-2 max-w-[440px]">
+        <form id={id} onSubmit={submit} className="p-3 pt-1">
+          <div className="flex gap-2">
             <input
               type="password"
               inputMode="numeric"
@@ -101,7 +121,7 @@ const LockedFile = ({ file, path }: { file: SideFile; path: string }) => {
               다운로드
             </button>
           </div>
-          <p id={`${id}-message`} role="status" className={`mt-3 min-h-5 text-sm ${status === 'wrong' || status === 'failed' ? 'text-[#ff8a80]' : 'text-white/70'}`}>
+          <p id={`${id}-message`} role="status" className={`mt-2.5 mb-1 min-h-5 text-sm ${status === 'wrong' || status === 'failed' ? 'text-[#ff8a80]' : 'text-white/70'}`}>
             {message}
           </p>
         </form>

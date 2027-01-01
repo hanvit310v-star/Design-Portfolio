@@ -58,7 +58,7 @@ src/
     UnicornBackground.tsx   — 다른 프로젝트 상세 페이지용 WebGL 배경
     SideProjects.tsx        — 홈의 사이드 프로젝트 책장 (모양은 index.css의 .side-shelf/.side-spine)
     SideProjectDetail.tsx   — 사이드 프로젝트 공통 상세 팝업 (홈 위에 뜸, 라우트 없음)
-    LockedFile.tsx          — 비밀번호로 푸는 첨부 파일 한 줄
+    LockedFile.tsx          — 비밀번호로 푸는 첨부 파일 카드
   data/
     projects.tsx            — PROJECTS 배열, Project 타입, TOC_KO(목차 한글 라벨)
     sideProjects.ts         — 사이드 프로젝트 목록 (책장·분류 탭·상세 팝업 내용)
@@ -96,6 +96,7 @@ src/
 
 **첨부 파일 — 비밀번호가 맞아야만 다운로드**
 - 저장소가 공개라서 첨부 파일 원본을 `public/`이나 저장소에 넣지 않는다. 암호화한 `.enc`만 올린다.
+- 모양은 노션 첨부 파일처럼 문서 아이콘 + 이름 + 형식·크기가 한 카드로 보이게 한다. "비밀번호 필요" 같은 문구는 넣지 않고, 누르면 비밀번호 칸이 펼쳐진다.
 - 잠그기: `npm run lock-file -- "<원본 경로>" <영문-이름>` → `public/side/files/<영문-이름>.enc` 생성 → `files`의 `path`에 적는다.
 - 비밀번호는 숫자 6자리다(사용자가 정함). 사용자가 터미널에 직접 입력한다. 코드·문서·커밋 메시지·대화에 적지 않는다.
 - 푸는 쪽은 `src/components/LockedFile.tsx`, 잠그는 쪽은 `scripts/lock-file.mjs`. 둘의 파일 구조와 반복 횟수(`ITERATIONS`)는 항상 같아야 한다.
