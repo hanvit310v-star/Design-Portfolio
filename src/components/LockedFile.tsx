@@ -3,7 +3,7 @@ import React, { useId, useState } from 'react';
 import type { SideFile } from '../data/sideProjects';
 import { getImageUrl } from '../ryze/shared';
 
-// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 카드(문서 아이콘 + 원본 파일 이름 + 형식·크기). 누르면 비밀번호 칸이 펼쳐진다.
+// 비밀번호가 맞아야만 받을 수 있는 첨부 파일 카드(문서 아이콘 + 확장자를 뺀 원본 파일 이름 + 형식·크기). 누르면 비밀번호 칸이 펼쳐진다.
 // 서버가 없는 사이트라 "맞는지 검사"하는 대신, 암호화된 파일(.enc)을 브라우저에서 비밀번호로 직접 푼다.
 // 비밀번호(숫자 6자리)로 key.json의 열쇠(개인 키)를 풀고, 그 열쇠로 파일을 연다. 틀리면 열쇠가 풀리지 않는다.
 // 잠그는 쪽은 scripts/lock-file.mjs, 비밀번호를 정하는 쪽은 scripts/lock-password.mjs

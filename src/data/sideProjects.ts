@@ -13,7 +13,7 @@ export interface SideProcessStep {
 }
 
 export interface SideFile {
-  name: string; // 원본 파일 이름 그대로 (확장자 포함)
+  name: string; // 원본 파일 이름에서 확장자만 뺀 것 (확장자는 type에)
   type: string; // 이름 아래에 작게 표시 (예: 'PDF', 'Figma')
   size?: string; // 원본 파일 크기 (예: '9.6KB')
   path?: string; // npm run lock-file로 잠근 .enc 파일 (예: 'side/files/이름.enc'). 비밀번호가 맞아야 받을 수 있다. 없으면 '준비 중'
@@ -52,7 +52,7 @@ export const SIDE_PROJECTS: SideProject[] = [
     video: 'side/toss-card-4k.mp4',
     overview:
       '“토스 카드, 나다움을 고르다”를 주제로 만든 25초 모션그래픽입니다. 누구나 자신에게 맞는 카드를 스스로 고른다는 생각에서 출발해, 카드마다 디자인에 담긴 배려를 장면별로 보여 줍니다.\n\n토스의 공식 광고가 아닌 개인 연습 작업입니다.',
-    files: [{ name: '작업지시서_토스카드.md', type: 'MD', size: '29.1KB', path: 'side/files/toss-card-brief.enc' }],
+    files: [{ name: '작업지시서_토스카드', type: 'MD', size: '29.1KB', path: 'side/files/toss-card-brief.enc' }],
   },
 ];
 

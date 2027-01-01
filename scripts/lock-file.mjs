@@ -35,6 +35,6 @@ const encrypted = await subtle.encrypt({ name: 'AES-GCM', iv }, aes, Buffer.conc
 await writeFile(path.join(dir, `${name}.enc`), Buffer.concat([Buffer.from('SIDE2'), Buffer.from(wrapped), iv, Buffer.from(encrypted)]));
 
 const kb = content.length / 1000;
-const ext = path.extname(fileName).slice(1).toUpperCase();
+const { name: title, ext } = path.parse(fileName);
 console.log(`\n잠근 파일을 저장했습니다. src/data/sideProjects.ts의 files에는 이렇게 적습니다:
-{ name: '${fileName}', type: '${ext}', size: '${kb < 1000 ? `${kb.toFixed(1)}KB` : `${(kb / 1000).toFixed(1)}MB`}', path: 'side/files/${name}.enc' }`);
+{ name: '${title}', type: '${ext.slice(1).toUpperCase()}', size: '${kb < 1000 ? `${kb.toFixed(1)}KB` : `${(kb / 1000).toFixed(1)}MB`}', path: 'side/files/${name}.enc' }`);
